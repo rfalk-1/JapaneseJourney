@@ -207,7 +207,7 @@ function preview(i) {
       kanaGrid(s.cards,s.k))+
     `<div class="goals">${conditions(s).map((text,j)=>`<div>${icon("star")}${text}
     ${record?.stars[j]?'<small>已获得</small>':money(rewards.star)}</div>`).join("")}</div>
-    ${record?`<p>${record.best===null?"新版挑战":"最快 "+seconds(record.best)}　·　再次通关 +${rewards.repeat} Coin</p>`:""}
+    ${record?`<p>${Kana.fastest(record)===null?"新版挑战":"最快 "+seconds(Kana.fastest(record))}　·　再次通关 +${rewards.repeat} Coin</p>`:""}
     <div class="actions">${s.review?"":button("study",icon("book")+"先学习","secondary",'data-id="0"')}
     ${button("play","开始挑战"+icon("right"),"primary","data-focus")}</div>`);
 }
@@ -307,7 +307,7 @@ function saves() {
   show("saves",`<h2 id="heading">游戏存档</h2>${stats(save)}
     <p>${memoryOnly?"浏览器存储不可用或存档异常，请及时导出进度。":"通关和签到后自动保存在本浏览器。"}</p>
     <div class="actions">${button("import",icon("upload")+"导入存档","secondary")}${button("export",icon("download")+"导出存档","primary")}</div>
-    <small>日语之旅 · v0.3.1</small>`);
+    <small>日语之旅 · v0.3.2</small>`);
 }
 function download() {
   refresh();

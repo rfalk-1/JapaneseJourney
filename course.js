@@ -21,13 +21,14 @@ const Kana = (() => {
       const cards = review ? pool : rows[row];
       if (i === 11) {
         return {script:k ? "平片混合" : script, k, title:k ? "终场挑战" : "中场挑战",
-          boss:true, review, pool, cards, count:23, limit:55, oldLimit:60};
+          boss:true, review, pool, cards, count:23, limit:60, previousLimit:55, oldLimit:60};
       }
       const title = review ? "中途复习" :
         cards[0][k] + " 行" + (row === 9 ? " + " + cards[2][k] : "");
       const count = review ? 15 : cards.length * 2;
       return {script, k, title, row, review, pool, cards, count,
-        limit:review ? 40 : count * 3.5, oldLimit:review ? 45 : count * 4};
+        limit:review ? 37 : Math.round(count * 3.2),
+        previousLimit:review ? 40 : count * 3.5, oldLimit:review ? 45 : count * 4};
     })
   );
   function shuffle(list) {
@@ -98,7 +99,9 @@ const Kana = (() => {
     });
   }
   const rewards = {star:30, repeat:5, daily:20};
-  const fresh = () => ({game:"KanaTrip", version:2, coins:0, lastDay:null, days:0, records:[]});
+  const fresh = () => ({game:"KanaTrip", version:3, coins:0, lastDay:null, days:0, records:[]});
+  // Version 1 used a different challenge format. Only later times are comparable.
+  const fastest = r => r.best == null ? r.previousBest ?? null : Math.min(r.best,r.previousBest ?? Infinity);
   const total = save => save.records.reduce((n,r) => n + r.stars.filter(Boolean).length, 0);
   function day(date = new Date()) {
     return [date.getFullYear(),String(date.getMonth()+1).padStart(2,"0"),String(date.getDate()).padStart(2,"0")].join("-");
@@ -127,7 +130,7 @@ const Kana = (() => {
     const valid = v => Number.isSafeInteger(v) && v >= 0 && v <= 1e12;
     const dateOK = v => typeof v === "string" && /^\d{4}-\d\d-\d\d$/.test(v) &&
       Number.isFinite(Date.parse(v)) && new Date(v).toISOString().slice(0,10) === v;
-    if (!s || s.game !== "KanaTrip" || ![1,2].includes(s.version) || !valid(s.coins) || !valid(s.days) ||
+    if (!s || s.game !== "KanaTrip" || ![1,2,3].includes(s.version) || !valid(s.coins) || !valid(s.days) ||
         (s.days ? !dateOK(s.lastDay) : s.lastDay !== null) ||
         !Array.isArray(s.records) || s.records.length > stages.length) throw Error("存档格式不兼容");
     let coins = s.days * rewards.daily;
@@ -136,24 +139,30 @@ const Kana = (() => {
       if (!r || !Array.isArray(r.stars) || r.stars.length !== 3 ||
           !r.stars.every(v => typeof v === "boolean") || !r.stars[0] ||
           !valid(r.clears) || !r.clears) throw Error("关卡记录无效");
-      // Retain earned stars. Keep legacy times separate from the new challenges.
-      const old = s.version === 1;
-      const best = old && level.boss ? null : r.best;
-      const legacyBest = old ? r.best : r.legacyBest;
-      if ((best !== null && !valid(best)) || (legacyBest !== undefined && !valid(legacyBest)) ||
-          (best === null && (!level.boss || !valid(legacyBest))) ||
-          (old && !valid(r.best)) ||
+      // Judge each time under the rules in effect when it was recorded.
+      const legacyBest = s.version===1 ? r.best : r.legacyBest;
+      const previousBest = s.version===1 ? (level.boss ? undefined : r.best) :
+        s.version===2 ? r.best ?? undefined : r.previousBest;
+      const best = s.version===3 ? r.best : null;
+      if ((legacyBest !== undefined && !valid(legacyBest)) ||
+          (previousBest !== undefined && !valid(previousBest)) ||
+          (best !== null && !valid(best)) ||
+          (s.version===1 && !valid(r.best)) ||
+          (s.version===2 && !valid(r.best) && !(level.boss && r.best===null)) ||
+          (best === null && previousBest === undefined && !(level.boss && valid(legacyBest))) ||
           r.stars[1] !== ((best !== null && best <= level.limit*1000) ||
-            legacyBest <= level.oldLimit*1000)) throw Error("关卡记录无效");
+            previousBest <= level.previousLimit*1000 || legacyBest <= level.oldLimit*1000))
+        throw Error("关卡记录无效");
       coins += r.stars.filter(Boolean).length * rewards.star + (r.clears-1)*rewards.repeat;
       const record = {stars:r.stars.slice(),best,clears:r.clears};
+      if (previousBest !== undefined) record.previousBest = previousBest;
       if (legacyBest !== undefined) record.legacyBest = legacyBest;
       return record;
     });
     if (coins !== s.coins) throw Error("Coin 与奖励记录不符");
     return {...fresh(),coins,days:s.days,lastDay:s.lastDay,records};
   }
-  return {rows, stages, scripts, questions, rewards, fresh, total, day, checkin, finish, validate};
+  return {rows, stages, scripts, questions, rewards, fresh, total, day, checkin, finish, validate, fastest};
 })();
 if (typeof module !== "undefined") module.exports = Kana;
 
