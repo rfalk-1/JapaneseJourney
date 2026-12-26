@@ -1,11 +1,12 @@
 "use strict";
 
 const $ = sel => document.querySelector(sel);
-const {stages, scripts, rewards, day, total} = Kana;
+const {scripts, rewards, day, total} = Kana;
 const panel = $("#panel");
 const key = "kana.trip.v1";
 const perPage = 6;
 const icons = {
+  worlds:'<circle cx="12" cy="12" r="9.5"/><ellipse cx="12" cy="12" rx="4.3" ry="9.5"/><path d="M3 12h18"/>',
   speaker:'<path d="M3 9h4l5-4v14l-5-4H3Z" fill="currentColor"/><path d="M16 8q4 4 0 8M19 5q7 7 0 14"/>',
   crown:'<path d="m2 6 5.5 4L12 3l4.5 7L22 6l-3 12H5Z" fill="#ffcf3a" stroke="#ac5726"/><path d="M6 21h12" stroke="#ac5726"/>',
   calendar:'<rect x="3" y="5" width="18" height="16" rx="3"/><path d="M7 3v4m10-4v4M3 10h18m-12 5 2 2 4-4"/>',
@@ -33,7 +34,16 @@ try {
   raw = localStorage.getItem(key);
   if (raw !== null) save = Kana.validate(JSON.parse(raw));
 } catch { memoryOnly = true; }
-let page = Math.floor(Math.min(stages.length-1,save.records.length)/perPage);
+const names = ["五十音","进阶假名"];
+const records = ()=>Kana.worldRecords(save,world);
+const currentPage = ()=>Math.floor(Math.min(stages.length-1,records().length)/perPage);
+let world=save.world, stages=world ? Festival.stages : Kana.stages;
+let page=currentPage();
+function setWorld(n) {
+  world=n;
+  stages=world ? Festival.stages : Kana.stages;
+  page=currentPage();
+}
 let run = null, pending = null, panelKind = "", selected = 0;
 function toast(text) {
   const notice = $("#notice");
@@ -44,6 +54,7 @@ function toast(text) {
   toastTimer = setTimeout(() => notice.classList.remove("visible"),3000);
 }
 function persist(importing=false) {
+  save.world=world;
   try {
     if (memoryOnly && !importing) throw Error();
     raw = JSON.stringify(save);
@@ -58,6 +69,11 @@ function refresh() {
     const next = localStorage.getItem(key);
     if (next !== raw) {
       save = next ? Kana.validate(JSON.parse(next)) : Kana.fresh();
+      if (!Kana.unlocked(save,world)) {
+        closePanel();
+        setWorld(0);
+        toast("存档已更改，已返回五十音");
+      }
       raw = next;
       drawMap();
     }
@@ -92,18 +108,44 @@ function show(kind,html,cls="") {
 const checked = () => save.lastDay && save.lastDay >= day();
 function toolbar() {
   $("#tools").innerHTML = `<div class="balance" title="Coin" aria-label="${save.coins} Coin">${icon("coin")}${save.coins.toLocaleString()}</div><i></i>` +
-    button("book",icon("book")+"<span>五十音图</span>","","aria-label='五十音图'")+
+    button("worlds",icon("worlds")+"<span>世界</span>","","aria-label='切换世界'")+
+    button("book",icon("book")+"<span>"+(world?"进阶音图":"五十音图")+"</span>","",world?"aria-label='进阶音图'":"aria-label='五十音图'")+
     button("daily",icon("calendar")+"<span>"+(checked()?"已签到":"每日签到")+"</span>",checked()?"":"dot","aria-label='每日签到'")+
     button("save",icon("save")+"<span>存档</span>",memoryOnly?"dot":"","aria-label='存档'");
+}
+function worlds() {
+  refresh();
+  const stars=Kana.starsIn(save,0);
+  show("worlds",`<h2 id="heading">选择世界</h2>`+names.map((name,w)=>{
+    const open=Kana.unlocked(save,w);
+    const info=open ? `${icon("star")}${Kana.starsIn(save,w)} / 72　${icon("flag")}${Kana.worldRecords(save,w).length} / 24` :
+      `${icon("lock")} 五十音 ${stars} / ${Kana.unlockStars} 星`;
+    return button("switch",`<span><small>WORLD 0${w+1}</small><strong>${name}</strong>
+      <span>${info}</span></span>${icon(w===world?"yes":open?"right":"lock")}`,
+      "destination w"+w+(w===world?" here":""),`data-id="${w}" ${open?"":"disabled"}`);
+  }).join(""));
+}
+function travel(w){
+  refresh();
+  if(!Kana.unlocked(save,w))return worlds();
+  closePanel();
+  setWorld(w);
+  persist();
 }
 function stars(list = []) {
   return `<div class="stars">${[0,1,2].map(i=>`<span class="${list[i]?"lit":""}">${icon("star")}</span>`).join("")}</div>`;
 }
-const pages = ["平假名 · 上篇","平假名 · 下篇","片假名 · 上篇","片假名 · 下篇"];
+const springPages = ["平假名 · 上篇","平假名 · 下篇","片假名 · 上篇","片假名 · 下篇"];
 const points = [[13,69],[27,57],[42,67],[57.5,58],[72,69],[87,57]];
 function drawMap() {
   toolbar();
-  $("#total").innerHTML = `${icon("star")}<b>${total(save)}</b><small>/ ${stages.length*3}</small><i></i>${icon("flag")}<b>${save.records.length}</b><small>/ ${stages.length}</small>`;
+  const pages=world ? Festival.pages : springPages;
+  document.title="日语之旅 · "+names[world];
+  $("#map").classList.toggle("summer",world===1);
+  $("#map").setAttribute("aria-label","世界 "+(world+1)+" "+names[world]);
+  $(".ribbon").innerHTML="WORLD 0"+(world+1)+" "+icon("right");
+  $("h1").innerHTML=names[world]+`<span lang="ja">${world?"夏祭":"かな"}</span>`;
+  $("#total").innerHTML = `${icon("star")}<b>${Kana.starsIn(save,world)}</b><small>/ ${stages.length*3}</small><i></i>${icon("flag")}<b>${records().length}</b><small>/ ${stages.length}</small>`;
   $("#trail").innerHTML = `<svg class="path" viewBox="0 0 1000 500" preserveAspectRatio="none" aria-hidden="true">
     <defs><path id="road" d="M130 345 C180 346 193 285 270 285 S350 335 420 335 S500 290 575 290 S645 345 720 345 S797 285 870 285"/></defs>
     <use href="#road" stroke="#bd914f" stroke-opacity=".52" stroke-width="39"/>
@@ -111,8 +153,8 @@ function drawMap() {
     <use href="#road" stroke="#f7d18b" stroke-width="31"/>
     <use href="#road" stroke="#fff4bd" stroke-width="4" stroke-dasharray="6 13"/>
     </svg>` + points.map(([x,y],j)=>{
-    const i = page * perPage+j, stage = stages[i], record = save.records[i];
-    const active = i === save.records.length, locked = !record && !active;
+    const i = page * perPage+j, stage = stages[i], record = records()[i];
+    const active = i === records().length, locked = !record && !active;
     const label = `第 ${i+1} 关 ${stage.script} ${stage.title} ${locked?"未解锁":record?record.stars.filter(Boolean).length+" 星":"开始"}`;
     return button("level",`${active?'<img src="cat.svg" alt="">':""}
       <span class="disc">${stage.boss?icon("crown"):""}${i+1}${locked?`<em>${icon("lock")}</em>`:""}</span>${stars(record?.stars)}`,
@@ -124,7 +166,7 @@ function drawMap() {
     button("next",icon("right"),"",`aria-label="下一页" ${page<pages.length-1?"":"disabled"}`);
 }
 function changePage(n) {
-  if (n<0 || n>=pages.length) return;
+  if (n<0 || n>=stages.length/perPage) return;
   page=n;
   drawMap();
 }
@@ -161,6 +203,7 @@ const tips = {
 };
 function study(pos=0) {
   const s = stages[selected];
+  if (s.advanced) return festivalLesson(s);
   if (s.review || !s.cards[pos]) return;
   const c = s.cards[pos], glyph = c[s.k], last = pos===s.cards.length-1;
   const tip = glyph==="ヲ" ? "ヲ 通常读 o，作助词一般写成 を。" :
@@ -183,6 +226,40 @@ function study(pos=0) {
       button("study","下一个"+icon("right"),"primary",`data-id="${pos+1}"`)}</div>
     <small class="credit">自由学习 · 无奖励　|　<a href="./audio-sources.html" target="_blank" rel="noopener">真人录音与来源</a></small>`);
 }
+function soundGrid(units){
+  return `<div class="unitGrid">${units.map(({kana,roman})=>{
+    const katakana=Festival.toKatakana(kana);
+    return `<div><b lang="ja">${kana}</b>${katakana===kana?"":`<span lang="ja">${katakana}</span>`}<small>${roman}</small></div>`;
+  }).join("")}</div>`;
+}
+function festivalLesson(s){
+  const examples=s.pool.map(w=>{
+    const reading=s.focus instanceof RegExp ? w.kana.replace(s.focus,"<mark>$&</mark>") :
+      [...w.kana].map(c=>s.focus.includes(c)?`<mark>${c}</mark>`:c).join("");
+    return `<div class="example"><div><strong lang="ja">${reading}</strong>
+      ${w.word===w.kana?"":`<span lang="ja">${w.word}</span>`}
+      <div class="gloss"><b>${w.roman}</b>${w.meaning}</div></div>
+      ${button("listen",icon("speaker"),"listen",`data-clip="${w.word}" aria-label="播放${w.word}"`)}</div>`;
+  }).join("");
+  show("study",heading(selected,s.title)+
+    `<p class="tip">${s.tip}</p>${s.units.length?soundGrid(s.units):""}
+    <div class="examples">${examples}</div>
+    <div class="actions">${button("backToLevel","返回关卡","secondary")}${button("play","开始挑战"+icon("right"),"primary")}</div>
+    <small class="credit">自由学习 · 无奖励　|　<a href="./audio-sources.html" target="_blank" rel="noopener">真人录音与来源</a></small>`,"advancedStudy");
+}
+function advancedBook(tab=0){
+  const sets=Festival.groups;
+  const parts=[sets.slice(0,5),sets.slice(5,16),sets.slice(16)];
+  const text=[
+    "ぢ、づ 的常用读音分别与 じ、ず 相同。",
+    "小写 ゃ、ゅ、ょ 和前一字合为一拍。",
+    "小写 っ／ッ 占一拍。片假名长音符 ー 将元音延长一拍。"
+  ];
+  show("bookView",`<h2 id="heading">进阶音图</h2><div class="tabs">${["浊音","拗音","特殊音"].map((label,i)=>
+    button("advancedBook",label,i===tab?"on":"",`data-id="${i}"`)).join("")}</div>
+    ${parts[tab].map(g=>soundGrid(g)).join("")}<p>${text[tab]}</p>
+    ${button("basicBook","查看五十音图","secondary")}`,"advancedChart");
+}
 function book(k) {
   show("bookView", `<h2 id="heading">五十音图</h2>
     <div class="tabs">${scripts.map((s,i)=>button("tab",s,i===k?"on":"",`data-id="${i}"`)).join("")}</div>
@@ -197,13 +274,13 @@ function conditions(s) {
 }
 function preview(i) {
   refresh();
-  if (i>save.records.length) return toast((stages[i].boss ? stages[i].title+" · " : "")+"先通过第 "+i+" 关");
+  if (i>records().length) return toast((stages[i].boss ? stages[i].title+" · " : "")+"先通过第 "+i+" 关");
   selected = i;
-  const s = stages[i], record = save.records[i];
-  const range = s.boss ? (s.k ? "平片混排 · 每题四字" : "平假名 · 每题两字")+" · 六选一" :
+  const s = stages[i], record = records()[i];
+  const range = s.advanced ? s.tip : s.boss ? (s.k ? "平片混排 · 每题四字" : "平假名 · 每题两字")+" · 六选一" :
     "复习 "+s.cards[0][s.k]+" ～ "+s.cards.at(-1)[s.k];
   show("preview",heading(i,(s.boss ? icon("crown")+" " : "")+s.title)+
-    (s.review ? `<p class="range">${range}　${button("reviewChart","查看音图")}</p>` :
+    (s.advanced ? `<p class="range">${range}</p>` : s.review ? `<p class="range">${range}　${button("reviewChart","查看音图")}</p>` :
       kanaGrid(s.cards,s.k))+
     `<div class="goals">${conditions(s).map((text,j)=>`<div>${icon("star")}${text}
     ${record?.stars[j]?'<small>已获得</small>':money(rewards.star)}</div>`).join("")}</div>
@@ -213,7 +290,8 @@ function preview(i) {
 }
 function start(i) {
   refresh();
-  if (i > save.records.length) { closePanel(); return toast("关卡尚未解锁"); }
+  if (i > records().length) { closePanel(); return toast("关卡尚未解锁"); }
+  if (world && typeof SpeechClips==="undefined") return toast("请等待真人录音加载完成");
   clearRun();
   selected = i;
   const s = stages[i];
@@ -222,7 +300,7 @@ function start(i) {
   run = {i, s, items:Kana.questions(s), index:0, errors:0, busy:false, missed:new Set(), elapsed:0};
   show("play",`<div class="kicker" id="heading">第 ${num(i)} 关　·　${s.script}　${s.title}</div>
     <div class="stats"><strong id="counter"></strong><span id="time"></span><span id="faults"></span></div>
-    <div class="bar"><div></div></div><div id="question"></div>`,s.boss?"challenge":"");
+    <div class="bar"><div></div></div><div id="question"></div>`,(s.boss?"challenge":"")+(world?" advancedPlay":""));
   question();
   tick();
   run.timer = setInterval(tick,100);
@@ -234,19 +312,70 @@ function tick() {
   $("#time").innerHTML = icon("clock")+seconds(ms)+" / "+run.s.limit+" s";
 }
 function question() {
+  stopVoice();
   const {index,items,errors} = run, q = items[index];
   run.busy = false;
   $("#counter").textContent = (index+1)+" / "+items.length;
   $(".bar div").style.width = (100*index/items.length)+"%";
   $("#faults").textContent = "错误 "+errors;
+  if(q.build){
+    run.picks=[];
+    $("#question").className="assembly";
+    $("#question").innerHTML=`<div class="prompt">${q.prompt}</div>
+      <div class="slots" lang="ja"></div><p id="hint" role="status">按顺序拼出${/[ァ-ヶ]/.test(q.correct)?"片":"平"}假名</p>
+      <div class="tiles">${q.tiles.map((v,j)=>button("tile",`<small>${j+1}</small>${v}`,"",`lang="ja" data-id="${j}"`)).join("")}</div>
+      <div class="actions">${button("undo","撤回","secondary")}${button("submit","确认","primary")}</div>`;
+    updateTiles();
+    run.start=performance.now();
+    return;
+  }
   $("#question").className = q.reverse ? "reverse" : "";
-  $("#question").innerHTML = `<div class="prompt" lang="ja">${q.prompt}</div>
-    <p id="hint" role="status">选择对应的${q.target}</p>
+  const prompt=q.sound?button("listen",icon("speaker")+"重听","hear",`data-clip="${q.sound}"`):q.prompt;
+  $("#question").innerHTML = `<div class="prompt" lang="ja">${prompt}</div>
+    <p id="hint" role="status">${q.sound?"听音，选择正确写法":"选择对应的"+q.target}</p>
     <div class="options">${q.options.map((o,j)=>button("answer",`<small>${j+1}</small>${o}`,"",`data-id="${j}" lang="ja"`)).join("")}</div>`;
   run.start = performance.now();
+  if(q.sound)listen($(".hear"));
+}
+function updateTiles(){
+  const q=run.items[run.index], picks=run.picks;
+  $(".slots").innerHTML=[...q.correct].map((_,j)=>`<span>${q.tiles[picks[j]]||""}</span>`).join("");
+  [...$(".tiles").children].forEach((el,j)=>el.disabled=picks.includes(j)||picks.length===q.correct.length);
+  $('[data-act="undo"]').disabled=!picks.length;
+  $('[data-act="submit"]').disabled=picks.length!==q.correct.length;
+}
+function tile(id){
+  if(!run||run.busy||!run.items[run.index].build)return;
+  const el=$(".tiles").children[id];
+  if(!el || el.disabled)return;
+  run.picks.push(id);
+  updateTiles();
+}
+function undo(){
+  if(!run||run.busy||!run.items[run.index].build)return;
+  run.picks.pop();
+  updateTiles();
+}
+function submit(){
+  if(!run||run.busy)return;
+  const q=run.items[run.index];
+  if(!q.build || run.picks.length!==q.correct.length)return;
+  if(run.picks.map(i=>q.tiles[i]).join("")!==q.correct){
+    run.errors++;
+    run.missed.add(q.correction);
+    $("#faults").textContent="错误 "+run.errors;
+    $("#hint").className="incorrect";
+    $("#hint").textContent=q.correction+"，再拼一次";
+    run.picks=[];
+    updateTiles();
+    return;
+  }
+  $(".slots").classList.add("correct");
+  advance();
 }
 function answer(id) {
   if (!run || run.busy || panelKind !== "play") return;
+  if (run.items[run.index].build) return tile(id);
   const q = run.items[run.index], el = $(".options").children[id];
   if (!el || el.disabled) return;
   const hint = $("#hint");
@@ -260,9 +389,13 @@ function answer(id) {
     $("#faults").textContent = "错误 "+run.errors;
     return;
   }
+  el.classList.add("rightAnswer");
+  advance();
+}
+function advance(){
   run.busy = true;
   run.elapsed += performance.now()-run.start;
-  el.classList.add("rightAnswer");
+  stopVoice();
   $(".bar div").style.width = (100*(run.index+1)/run.items.length)+"%";
   if (++run.index === run.items.length) {
     run.end = Math.ceil(run.elapsed);
@@ -273,17 +406,20 @@ function finish() {
   const {s,i,end,errors,missed} = run;
   clearRun();
   refresh();
-  if (i>save.records.length) { closePanel(); return toast("存档已在其他页面更改"); }
-  const {earned,achieved,gain,repeat} = Kana.finish(save,i,end,errors);
+  if (s!==stages[i] || i>records().length) { closePanel(); return toast("存档已在其他页面更改"); }
+  const locked=!Kana.unlocked(save,1);
+  const {earned,achieved,gain,repeat} = Kana.finish(save,i,end,errors,world);
+  const unlocked=locked && Kana.unlocked(save,1);
   persist();
   const next = i<stages.length-1;
-  show("result",heading(i, next?"关卡完成":"五十音通关！")+
+  show("result",heading(i, next?"关卡完成":names[world]+"通关！")+
     stars(achieved)+`<p>用时 ${seconds(end)}　·　错误 ${errors} 次</p>
     <div class="goals">${conditions(s).map((text,j)=>`<div class="${achieved[j]?"":"faded"}">${icon("star")}${text}
     ${earned[j]?money(rewards.star):`<small>${achieved[j]?"已获得":"未达成"}</small>`}</div>`).join("")}
     ${repeat?`<div>${icon("flag")}重复通关${money(repeat)}</div>`:""}</div>
     ${missed.size?`<p class="missed">再记一遍　${[...missed].join(s.boss?"<br>":"　")}</p>`:""}
     <div class="sum">${money(gain)} Coin</div>
+    ${unlocked?button("switch","世界二已解锁 · 前往夏日祭"+icon("right"),"unlocked",'data-id="1"'):""}
     <div class="actions">${button("play","再来一次","secondary")}${button(next?"continue":"close",next?"下一关":"回到地图","primary","data-focus")}</div>`);
 }
 function daily() {
@@ -300,14 +436,14 @@ function claim() {
   toast(amount?"签到成功　+"+amount+" Coin":"今日已签到");
 }
 function stats(s) {
-  return `<div class="summary"><span>${icon("flag")}${s.records.length} 关</span><span>${icon("star")}${total(s)} 星</span><span>${icon("coin")}${s.coins}</span></div>`;
+  return `<div class="summary"><span>${icon("flag")}${s.records.length+s.summer.length} 关</span><span>${icon("star")}${total(s)} 星</span><span>${icon("coin")}${s.coins}</span></div>`;
 }
 function saves() {
   refresh();
   show("saves",`<h2 id="heading">游戏存档</h2>${stats(save)}
     <p>${memoryOnly?"浏览器存储不可用或存档异常，请及时导出进度。":"通关和签到后自动保存在本浏览器。"}</p>
     <div class="actions">${button("import",icon("upload")+"导入存档","secondary")}${button("export",icon("download")+"导出存档","primary")}</div>
-    <small>日语之旅 · v0.3.2</small>`);
+    <small>日语之旅 · v0.4.0</small>`);
 }
 function download() {
   refresh();
@@ -333,7 +469,7 @@ $("#file").onchange = async event => {
 function replace() {
   if (!pending) return;
   save = pending;
-  page = Math.floor(Math.min(stages.length-1,save.records.length)/perPage);
+  setWorld(save.world);
   persist(true);
   closePanel();
   toast(memoryOnly?"已导入，但无法自动保存":"存档导入成功");
@@ -347,9 +483,10 @@ function exit() {
   else closePanel();
 }
 const actions = {
+  worlds,switch:travel,advancedBook,basicBook:()=>book(0),tile,submit,undo,
   study, backToLevel:()=>preview(selected), listen:(_,el)=>listen(el),
   level:preview, prev:()=>changePage(page-1), next:()=>changePage(page+1), page:changePage,
-  book:()=>book(page<2?0:1), tab:i=>{
+  book:()=>world?advancedBook(page===0?0:page===1?1:2):book(page<2?0:1), tab:i=>{
     const back = panelKind==="review";
     book(i);
     if (back) panelKind="review";
@@ -371,7 +508,13 @@ panel.addEventListener("click",event=>{
 });
 document.addEventListener("keydown",event=>{
   if (event.repeat || event.ctrlKey || event.altKey || event.metaKey) return;
-  if (run && !$(".exitBox") && /^[1-6]$/.test(event.key)) answer(Number(event.key)-1);
+  if (run && !$(".exitBox")) {
+    if (/^[1-9]$/.test(event.key)) answer(Number(event.key)-1);
+    if (run.items[run.index]?.build && ["Backspace","Enter"].includes(event.key)){
+      event.preventDefault();
+      if(event.key==="Enter")submit();else undo();
+    }
+  }
   if (!panel.open && ["ArrowLeft","ArrowRight"].includes(event.key)) changePage(page+(event.key==="ArrowLeft"?-1:1));
 });
 window.addEventListener("storage", refresh);

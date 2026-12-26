@@ -1,6 +1,8 @@
 "use strict";
 
 const Kana = (() => {
+  const festival = typeof Festival !== "undefined" ? Festival : require("./festival.js");
+  const unlockStars = 36;
   const rows = [
     ["あいうえお", "アイウエオ", "a i u e o"],
     ["かきくけこ", "カキクケコ", "ka ki ku ke ko"],
@@ -83,6 +85,7 @@ const Kana = (() => {
     });
   }
   function questions(stage) {
+    if (stage.advanced) return festival.questions(stage,shuffle);
     if (stage.boss) return challenge(stage);
     const {k, cards, pool, review} = stage;
     // Regular stages cover both directions for every kana. Reviews sample every row.
@@ -99,10 +102,13 @@ const Kana = (() => {
     });
   }
   const rewards = {star:30, repeat:5, daily:20};
-  const fresh = () => ({game:"KanaTrip", version:3, coins:0, lastDay:null, days:0, records:[]});
+  const fresh = () => ({game:"KanaTrip", version:4, coins:0, lastDay:null, days:0, records:[],summer:[],world:0});
   // Version 1 used a different challenge format. Only later times are comparable.
   const fastest = r => r.best == null ? r.previousBest ?? null : Math.min(r.best,r.previousBest ?? Infinity);
-  const total = save => save.records.reduce((n,r) => n + r.stars.filter(Boolean).length, 0);
+  const worldRecords = (save,w) => w===0 ? save.records : save.summer;
+  const starsIn = (save,w) => worldRecords(save,w).reduce((n,r) => n + r.stars.filter(Boolean).length, 0);
+  const total = save => starsIn(save,0)+starsIn(save,1);
+  const unlocked = (save,w) => w===0 || (w===1 && starsIn(save,0)>=unlockStars);
   function day(date = new Date()) {
     return [date.getFullYear(),String(date.getMonth()+1).padStart(2,"0"),String(date.getDate()).padStart(2,"0")].join("-");
   }
@@ -113,10 +119,12 @@ const Kana = (() => {
     save.coins += rewards.daily;
     return rewards.daily;
   }
-  function finish(save,index,ms,errors) {
-    if (!stages[index] || index > save.records.length) throw Error("关卡尚未解锁");
-    const record = save.records[index] ??= {stars:[false,false,false], best:ms, clears:0};
-    const achieved = [true, ms <= stages[index].limit * 1000, errors === 0];
+  function finish(save,index,ms,errors,w=0) {
+    const records = worldRecords(save,w);
+    const stage = (w===0 ? stages : festival.stages)[index];
+    if (!unlocked(save,w) || !stage || index > records.length) throw Error("关卡尚未解锁");
+    const record = records[index] ??= {stars:[false,false,false], best:ms, clears:0};
+    const achieved = [true, ms <= stage.limit * 1000, errors === 0];
     const earned = achieved.map((a,i) => a && !record.stars[i]);
     const repeat = record.clears ? rewards.repeat : 0;
     const gain = earned.filter(Boolean).length * rewards.star + repeat;
@@ -130,7 +138,7 @@ const Kana = (() => {
     const valid = v => Number.isSafeInteger(v) && v >= 0 && v <= 1e12;
     const dateOK = v => typeof v === "string" && /^\d{4}-\d\d-\d\d$/.test(v) &&
       Number.isFinite(Date.parse(v)) && new Date(v).toISOString().slice(0,10) === v;
-    if (!s || s.game !== "KanaTrip" || ![1,2,3].includes(s.version) || !valid(s.coins) || !valid(s.days) ||
+    if (!s || s.game !== "KanaTrip" || ![1,2,3,4].includes(s.version) || !valid(s.coins) || !valid(s.days) ||
         (s.days ? !dateOK(s.lastDay) : s.lastDay !== null) ||
         !Array.isArray(s.records) || s.records.length > stages.length) throw Error("存档格式不兼容");
     let coins = s.days * rewards.daily;
@@ -143,7 +151,7 @@ const Kana = (() => {
       const legacyBest = s.version===1 ? r.best : r.legacyBest;
       const previousBest = s.version===1 ? (level.boss ? undefined : r.best) :
         s.version===2 ? r.best ?? undefined : r.previousBest;
-      const best = s.version===3 ? r.best : null;
+      const best = s.version>=3 ? r.best : null;
       if ((legacyBest !== undefined && !valid(legacyBest)) ||
           (previousBest !== undefined && !valid(previousBest)) ||
           (best !== null && !valid(best)) ||
@@ -159,10 +167,22 @@ const Kana = (() => {
       if (legacyBest !== undefined) record.legacyBest = legacyBest;
       return record;
     });
+    const world = s.version===4 ? s.world : 0;
+    const advanced = s.version===4 ? s.summer : [];
+    if (![0,1].includes(world) || !Array.isArray(advanced) || advanced.length>festival.stages.length ||
+        ((world===1 || advanced.length) && !unlocked({records},1))) throw Error("世界进度无效");
+    const summer = advanced.map((r,i)=>{
+      if (!r || !Array.isArray(r.stars) || r.stars.length!==3 || !r.stars[0] ||
+          !r.stars.every(v=>typeof v==="boolean") || !valid(r.best) || !valid(r.clears) || !r.clears ||
+          r.stars[1] !== (r.best<=festival.stages[i].limit*1000)) throw Error("进阶记录无效");
+      coins += r.stars.filter(Boolean).length * rewards.star + (r.clears-1)*rewards.repeat;
+      return {stars:r.stars.slice(),best:r.best,clears:r.clears};
+    });
     if (coins !== s.coins) throw Error("Coin 与奖励记录不符");
-    return {...fresh(),coins,days:s.days,lastDay:s.lastDay,records};
+    return {...fresh(),coins,days:s.days,lastDay:s.lastDay,records,summer,world};
   }
-  return {rows, stages, scripts, questions, rewards, fresh, total, day, checkin, finish, validate, fastest};
+  return {rows, stages, scripts, questions, rewards, fresh, total, day, checkin, finish, validate, fastest,
+    unlocked,unlockStars,worldRecords,starsIn};
 })();
 if (typeof module !== "undefined") module.exports = Kana;
 
