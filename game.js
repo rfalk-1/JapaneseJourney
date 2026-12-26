@@ -163,8 +163,8 @@ function study(pos=0) {
   const s = stages[selected];
   if (s.review || !s.cards[pos]) return;
   const c = s.cards[pos], glyph = c[s.k], last = pos===s.cards.length-1;
-  const tip = glyph==="ヲ" ? "ヲ 通常读 o，现代日语中少见。" :
-    (!s.k || c[2]==="n" ? tips[c[2]] : "");
+  const tip = glyph==="ヲ" ? "ヲ 通常读 o，作助词一般写成 を。" :
+    s.k ? "用片假名标音，灰字是常用写法。" : tips[c[2]];
   const speaker = (key,label) => button("listen",icon("speaker"),"listen",`data-clip="${key}" aria-label="播放${label}的发音"`);
   const lesson = Lessons[glyph].map(([word,reading,roman,meaning])=>{
     const highlighted = (reading || word).replaceAll(glyph,`<mark>${glyph}</mark>`);
@@ -181,8 +181,7 @@ function study(pos=0) {
     <div class="actions">${button("backToLevel","返回关卡","secondary")}
     ${last ? button("play","开始挑战"+icon("right"),"primary") :
       button("study","下一个"+icon("right"),"primary",`data-id="${pos+1}"`)}</div>
-    <small class="credit">自由学习 · 无奖励　|　合成语音
-    <a href="https://www.mmdagent.jp/" target="_blank" rel="noopener">Mei</a> · <a href="https://creativecommons.org/licenses/by/3.0/" target="_blank" rel="noopener">CC BY 3.0</a></small>`);
+    <small class="credit">自由学习 · 无奖励　|　<a href="./audio-sources.html" target="_blank" rel="noopener">真人录音与来源</a></small>`);
 }
 function book(k) {
   show("bookView", `<h2 id="heading">五十音图</h2>
@@ -308,7 +307,7 @@ function saves() {
   show("saves",`<h2 id="heading">游戏存档</h2>${stats(save)}
     <p>${memoryOnly?"浏览器存储不可用或存档异常，请及时导出进度。":"通关和签到后自动保存在本浏览器。"}</p>
     <div class="actions">${button("import",icon("upload")+"导入存档","secondary")}${button("export",icon("download")+"导出存档","primary")}</div>
-    <small>日语之旅 · v0.3.0</small>`);
+    <small>日语之旅 · v0.3.1</small>`);
 }
 function download() {
   refresh();
