@@ -6,6 +6,7 @@ const panel = $("#panel");
 const key = "kana.trip.v1";
 const perPage = 6;
 const icons = {
+  speaker:'<path d="M3 9h4l5-4v14l-5-4H3Z" fill="currentColor"/><path d="M16 8q4 4 0 8M19 5q7 7 0 14"/>',
   crown:'<path d="m2 6 5.5 4L12 3l4.5 7L22 6l-3 12H5Z" fill="#ffcf3a" stroke="#ac5726"/><path d="M6 21h12" stroke="#ac5726"/>',
   calendar:'<rect x="3" y="5" width="18" height="16" rx="3"/><path d="M7 3v4m10-4v4M3 10h18m-12 5 2 2 4-4"/>',
   book:'<path d="M12 6Q7 3 2 5v15q5-2 10 1 5-3 10-1V5Q17 3 12 6v15"/>',
@@ -70,6 +71,7 @@ function clearRun() {
   }
 }
 function closePanel() {
+  stopVoice();
   clearRun();
   pending = null;
   panelKind = "";
@@ -78,6 +80,7 @@ function closePanel() {
   panel.replaceChildren();
 }
 function show(kind,html,cls="") {
+  stopVoice();
   if ($("#notice")) document.body.append($("#notice"));
   panelKind = kind;
   panel.className = kind+" "+cls;
@@ -128,6 +131,59 @@ function changePage(n) {
 function kanaGrid(cards,k) {
   return `<div class="kanaGrid" lang="ja">${cards.map(c=>`<div><b>${c[k]}</b><small>${c[2]}</small></div>`).join("")}</div>`;
 }
+let playing = null;
+function stopVoice() {
+  if (!playing) return;
+  playing.pause();
+  playing = null;
+  panel.querySelector(".playing")?.classList.remove("playing");
+}
+function listen(el) {
+  stopVoice();
+  if (typeof SpeechClips === "undefined") return toast("语音尚未载入，请稍后重试");
+  const clip = SpeechClips[el.dataset.clip];
+  if (!clip) return toast("未找到此音频");
+  const audio = new Audio("data:audio/mpeg;base64,"+clip);
+  playing = audio;
+  el.classList.add("playing");
+  audio.onended = () => { if (playing===audio) stopVoice(); };
+  audio.play().catch(()=>{
+    if (playing!==audio) return;
+    stopVoice();
+    toast("播放失败，请检查浏览器的声音权限");
+  });
+}
+const tips = {
+  wo:"罗马音写作 wo，现代日语里通常读作 o。",
+  n:"拨音占一拍，发音会随之后的音变化。",
+  ha:"は 作助词时读 wa，其他时候通常读 ha。",
+  he:"へ 表示方向、作助词时读 e。"
+};
+function study(pos=0) {
+  const s = stages[selected];
+  if (s.review || !s.cards[pos]) return;
+  const c = s.cards[pos], glyph = c[s.k], last = pos===s.cards.length-1;
+  const tip = glyph==="ヲ" ? "ヲ 通常读 o，现代日语中少见。" :
+    (!s.k || c[2]==="n" ? tips[c[2]] : "");
+  const speaker = (key,label) => button("listen",icon("speaker"),"listen",`data-clip="${key}" aria-label="播放${label}的发音"`);
+  const lesson = Lessons[glyph].map(([word,reading,roman,meaning])=>{
+    const highlighted = (reading || word).replaceAll(glyph,`<mark>${glyph}</mark>`);
+    return `<div class="example">
+      <div><strong lang="ja">${highlighted}</strong> ${reading?`<span lang="ja">${word}</span>`:""}
+      <div class="gloss"><b>${roman}</b><span>${meaning}</span></div></div>
+      ${speaker(word,word)}</div>`;
+  }).join("");
+  show("study",`<h2 id="heading">第 ${num(selected)} 关 · ${s.script}</h2>
+    <div class="letters">${s.cards.map((v,j)=>button("study",v[s.k],j===pos?"chosen":"",`lang="ja" data-id="${j}" aria-pressed="${j===pos}"`)).join("")}</div>
+    <div class="reading"><strong lang="ja">${glyph}</strong><b>${c[2]}</b>${speaker(c[1],glyph)}</div>
+    ${tip?`<p class="tip">${tip}</p>`:""}
+    <div class="examples">${lesson}</div>
+    <div class="actions">${button("backToLevel","返回关卡","secondary")}
+    ${last ? button("play","开始挑战"+icon("right"),"primary") :
+      button("study","下一个"+icon("right"),"primary",`data-id="${pos+1}"`)}</div>
+    <small class="credit">自由学习 · 无奖励　|　合成语音
+    <a href="https://www.mmdagent.jp/" target="_blank" rel="noopener">Mei</a> · <a href="https://creativecommons.org/licenses/by/3.0/" target="_blank" rel="noopener">CC BY 3.0</a></small>`);
+}
 function book(k) {
   show("bookView", `<h2 id="heading">五十音图</h2>
     <div class="tabs">${scripts.map((s,i)=>button("tab",s,i===k?"on":"",`data-id="${i}"`)).join("")}</div>
@@ -153,7 +209,8 @@ function preview(i) {
     `<div class="goals">${conditions(s).map((text,j)=>`<div>${icon("star")}${text}
     ${record?.stars[j]?'<small>已获得</small>':money(rewards.star)}</div>`).join("")}</div>
     ${record?`<p>${record.best===null?"新版挑战":"最快 "+seconds(record.best)}　·　再次通关 +${rewards.repeat} Coin</p>`:""}
-    ${button("play","开始挑战"+icon("right"),"primary","data-focus")}`);
+    <div class="actions">${s.review?"":button("study",icon("book")+"先学习","secondary",'data-id="0"')}
+    ${button("play","开始挑战"+icon("right"),"primary","data-focus")}</div>`);
 }
 function start(i) {
   refresh();
@@ -251,7 +308,7 @@ function saves() {
   show("saves",`<h2 id="heading">游戏存档</h2>${stats(save)}
     <p>${memoryOnly?"浏览器存储不可用或存档异常，请及时导出进度。":"通关和签到后自动保存在本浏览器。"}</p>
     <div class="actions">${button("import",icon("upload")+"导入存档","secondary")}${button("export",icon("download")+"导出存档","primary")}</div>
-    <small>日语之旅 · v0.2.0</small>`);
+    <small>日语之旅 · v0.3.0</small>`);
 }
 function download() {
   refresh();
@@ -287,10 +344,11 @@ function exit() {
     if ($(".exitBox")) { $(".exitBox").remove(); return; }
     panel.insertAdjacentHTML("beforeend",`<div class="exitBox"><strong>退出本次挑战？</strong><p>计时仍在继续，本次进度不会保存。</p><div class="actions">${button("leave","退出","secondary")}${button("resume","继续答题","primary")}</div></div>`);
     $(".exitBox .primary").focus();
-  } else if(panelKind==="review") preview(selected);
+  } else if(panelKind==="review" || panelKind==="study") preview(selected);
   else closePanel();
 }
 const actions = {
+  study, backToLevel:()=>preview(selected), listen:(_,el)=>listen(el),
   level:preview, prev:()=>changePage(page-1), next:()=>changePage(page+1), page:changePage,
   book:()=>book(page<2?0:1), tab:i=>{
     const back = panelKind==="review";
@@ -304,7 +362,7 @@ const actions = {
 };
 document.addEventListener("click",event=>{
   const b = event.target.closest("button[data-act]");
-  if (b && !b.disabled && (!$(".exitBox") || b.closest(".exitBox"))) actions[b.dataset.act]?.(Number(b.dataset.id));
+  if (b && !b.disabled && (!$(".exitBox") || b.closest(".exitBox"))) actions[b.dataset.act]?.(Number(b.dataset.id),b);
 });
 panel.addEventListener("cancel",event=>{event.preventDefault();exit();});
 panel.addEventListener("click",event=>{
