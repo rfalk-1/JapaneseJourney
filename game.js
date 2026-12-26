@@ -299,17 +299,25 @@ function start(i) {
   drawMap();
   run = {i, s, items:Kana.questions(s), index:0, errors:0, busy:false, missed:new Set(), elapsed:0};
   show("play",`<div class="kicker" id="heading">第 ${num(i)} 关　·　${s.script}　${s.title}</div>
-    <div class="stats"><strong id="counter"></strong><span id="time"></span><span id="faults"></span></div>
-    <div class="bar"><div></div></div><div id="question"></div>`,(s.boss?"challenge":"")+(world?" advancedPlay":""));
+    <div class="stats">
+      <div><div class="counts"><strong id="counter"></strong><span id="faults"></span></div>
+        <div class="bar" aria-hidden="true"><div></div></div></div>
+      <div><span id="time">${icon("clock")}<span id="elapsed"></span> / ${s.limit} s</span>
+        <div class="timeBar" role="meter" aria-label="限时星剩余秒数" aria-valuemin="0" aria-valuemax="${s.limit}"><div></div></div></div>
+    </div><div id="question"></div>`,(s.boss?"challenge":"")+(world?" advancedPlay":""));
   question();
-  tick();
   run.timer = setInterval(tick,100);
 }
 function tick() {
   if (!run || run.busy) return;
   const ms = run.elapsed + performance.now()-run.start;
-  $("#time").classList.toggle("late",ms>run.s.limit*1000);
-  $("#time").innerHTML = icon("clock")+seconds(ms)+" / "+run.s.limit+" s";
+  const remaining = Math.max(0,run.s.limit-ms/1000);
+  const ratio = remaining/run.s.limit;
+  $("#elapsed").textContent = seconds(ms);
+  $("#time").classList.toggle("late",ratio<=.2);
+  const meter = $(".timeBar");
+  meter.setAttribute("aria-valuenow",Math.ceil(remaining));
+  meter.firstElementChild.style.transform = "scaleX("+ratio+")";
 }
 function question() {
   stopVoice();
@@ -327,6 +335,7 @@ function question() {
       <div class="actions">${button("undo","撤回","secondary")}${button("submit","确认","primary")}</div>`;
     updateTiles();
     run.start=performance.now();
+    tick();
     return;
   }
   $("#question").className = q.reverse ? "reverse" : "";
@@ -335,6 +344,7 @@ function question() {
     <p id="hint" role="status">${q.sound?"听音，选择正确写法":"选择对应的"+q.target}</p>
     <div class="options">${q.options.map((o,j)=>button("answer",`<small>${j+1}</small>${o}`,"",`data-id="${j}" lang="ja"`)).join("")}</div>`;
   run.start = performance.now();
+  tick();
   if(q.sound)listen($(".hear"));
 }
 function updateTiles(){
@@ -393,6 +403,7 @@ function answer(id) {
   advance();
 }
 function advance(){
+  tick();
   run.busy = true;
   run.elapsed += performance.now()-run.start;
   stopVoice();
@@ -443,7 +454,7 @@ function saves() {
   show("saves",`<h2 id="heading">游戏存档</h2>${stats(save)}
     <p>${memoryOnly?"浏览器存储不可用或存档异常，请及时导出进度。":"通关和签到后自动保存在本浏览器。"}</p>
     <div class="actions">${button("import",icon("upload")+"导入存档","secondary")}${button("export",icon("download")+"导出存档","primary")}</div>
-    <small>日语之旅 · v0.4.0</small>`);
+    <small>日语之旅 · v0.4.1</small>`);
 }
 function download() {
   refresh();
