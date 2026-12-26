@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#fffcf2">
+  <title>日语之旅 · 五十音</title>
+  <link rel="icon" href="cat.svg">
+  <link rel="stylesheet" href="style.css?v=0.2.0">
+  <script defer src="course.js?v=0.2.0"></script>
+  <script defer src="game.js?v=0.2.0"></script>
+</head>
+<body>
+  <header class="top">
+    <div class="brand">
+      <svg viewBox="0 0 58 50" aria-hidden="true">
+        <path fill="#e64039" d="M1 13 25 21 41 3 36 31 20 42Z"/>
+        <path fill="#ff7560" d="m1 13 24 8 11 10Z"/>
+        <path fill="#b63036" d="m18 29 18 2-16 11Z"/>
+        <path fill="#ff5944" d="M8 3 39 30 20 42Z"/>
+        <path fill="#ff8066" d="M8 3 30 35 20 42Z"/>
+        <path fill="#e63835" d="m20 42 27-27 9 5-9-1-8 16Z"/>
+      </svg>
+      日语之旅
+    </div>
+    <nav id="tools" aria-label="游戏功能"></nav>
+  </header>
+  <main id="map" aria-label="世界 1 五十音">
+    <div class="scene"></div>
+    <div id="petals" aria-hidden="true"></div>
+    <section class="world">
+      <div class="ribbon">WORLD 01</div>
+      <h1>五十音<span lang="ja">かな</span></h1>
+      <div id="total"></div>
+    </section>
+    <div id="trail"></div>
+    <div id="dock"></div>
+  </main>
+  <dialog id="panel" aria-labelledby="heading"></dialog>
+  <div id="notice" role="status"></div>
+  <input id="file" type="file" accept=".json,application/json" hidden>
+</body>
+</html>

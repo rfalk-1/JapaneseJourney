@@ -1,0 +1,159 @@
+"use strict";
+
+const Kana = (() => {
+  const rows = [
+    ["あいうえお", "アイウエオ", "a i u e o"],
+    ["かきくけこ", "カキクケコ", "ka ki ku ke ko"],
+    ["さしすせそ", "サシスセソ", "sa shi su se so"],
+    ["たちつてと", "タチツテト", "ta chi tsu te to"],
+    ["なにぬねの", "ナニヌネノ", "na ni nu ne no"],
+    ["はひふへほ", "ハヒフヘホ", "ha hi fu he ho"],
+    ["まみむめも", "マミムメモ", "ma mi mu me mo"],
+    ["やゆよ", "ヤユヨ", "ya yu yo"],
+    ["らりるれろ", "ラリルレロ", "ra ri ru re ro"],
+    ["わをん", "ワヲン", "wa wo n"]
+  ].map(([h,k,r]) => r.split(" ").map((romaji,i) => [h[i], k[i], romaji]));
+  const scripts = ["平假名", "片假名"];
+  const stages = scripts.flatMap((script, k) =>
+    [0,1,2,3,4,null,5,6,7,8,9,null].map((row,i) => {
+      const review = row === null;
+      const pool = rows.slice(0,review ? (i < 6 ? 5 : 10) : row+1).flat();
+      const cards = review ? pool : rows[row];
+      if (i === 11) {
+        return {script:k ? "平片混合" : script, k, title:k ? "终场挑战" : "中场挑战",
+          boss:true, review, pool, cards, count:23, limit:55, oldLimit:60};
+      }
+      const title = review ? "中途复习" :
+        cards[0][k] + " 行" + (row === 9 ? " + " + cards[2][k] : "");
+      const count = review ? 15 : cards.length * 2;
+      return {script, k, title, row, review, pool, cards, count,
+        limit:review ? 40 : count * 3.5, oldLimit:review ? 45 : count * 4};
+    })
+  );
+  function shuffle(list) {
+    const out = [...list];
+    for (let i=out.length-1; i>0; i--) {
+      const j = Math.floor(Math.random()*(i+1));
+      [out[j],out[i]] = [out[i],out[j]];
+    }
+    return out;
+  }
+  const similar = [
+    ["あお","いり","うつ","えん","きさ","こに","けはほ","ぬめ","ねれわ","るろ","たな","ちさ","しも","まほ","らち","くへ"],
+    ["アマ","イナ","ウワフ","エユ","オホ","カクケ","キサ","コユ","シツンソ","スヌ","セヒ","タク","チテ","トレ","ニミ","ハヘ","メノ","リル","ロコ","ヲラ"]
+  ];
+  function alternatives(card,k) {
+    const group = similar[k].find(g => g.includes(card[k])) || "";
+    const row = rows.find(r => r.includes(card));
+    const others = shuffle(rows.flat().filter(c => c !== card));
+    const score = c => group.includes(c[k]) ? 3 :
+      c[2].at(-1) === card[2].at(-1) ? 2 : row.includes(c) ? 1 : 0;
+    return others.sort((a,b)=>score(b)-score(a));
+  }
+  function challenge(stage) {
+    // Split 46 sounds into two sets. Rotating each set gives the other script
+    // full coverage without repeating a sound within a single question.
+    const deck = shuffle(stage.pool), n = stage.count;
+    const offset = () => 1 + Math.floor(Math.random()*(n-1));
+    const a = offset(), b = offset();
+    return Array.from({length:n},(_,i) => {
+      const parts = [[deck[i],0],[deck[n+i],0]];
+      if (stage.k) parts.push([deck[(i+a)%n],1],[deck[n+(i+b)%n],1]);
+      const cells = shuffle(parts);
+      const cards = cells.map(([c])=>c);
+      const glyphs = list => list.map((c,j)=>c[cells[j][1]]).join("");
+      const sounds = list => list.map(c=>c[2]).join(" ");
+      const reverse = i%2 === 1;
+      const render = reverse ? glyphs : sounds;
+      const distractors = cells.map(([c,k])=>alternatives(c,k).filter(o=>!cards.includes(o)));
+      const order = shuffle(cards.map((_,j)=>j));
+      const swapped = cards.slice();
+      const [x,y] = order;
+      [swapped[x],swapped[y]] = [swapped[y],swapped[x]];
+      const wrong = Array.from({length:4},(_,j)=>{
+        const copy = cards.slice(), pos = order[j%order.length];
+        copy[pos] = distractors[pos].shift();
+        return render(copy);
+      });
+      const correct = render(cards);
+      const options = shuffle([correct,render(swapped),...wrong]);
+      return {prompt:reverse ? sounds(cards) : glyphs(cards), options, answer:options.indexOf(correct),
+        target:reverse ? "假名" : "罗马音", correction:glyphs(cards)+" · "+sounds(cards), reverse};
+    });
+  }
+  function questions(stage) {
+    if (stage.boss) return challenge(stage);
+    const {k, cards, pool, review} = stage;
+    // Regular stages cover both directions for every kana. Reviews sample every row.
+    const sample = review ? rows.slice(0,5).flatMap(row => shuffle(row).slice(0,3)) : cards;
+    const pairs = review ? shuffle(sample).map((c,i) => [c,i%2]) :
+      shuffle(cards.flatMap(c => [[c,0],[c,1]]));
+    return pairs.map(([c,dir]) => {
+      const from = dir ? 2 : k, to = dir ? k : 2;
+      let others = shuffle(cards.filter(o => o !== c));
+      if (others.length < 3) others.push(...shuffle(pool.filter(o => !cards.includes(o))));
+      const choices = shuffle([c,...others.slice(0,3)]);
+      return {card:c, prompt:c[from], options:choices.map(o => o[to]), answer:choices.indexOf(c),
+        target:dir ? stage.script : "罗马音"};
+    });
+  }
+  const rewards = {star:30, repeat:5, daily:20};
+  const fresh = () => ({game:"KanaTrip", version:2, coins:0, lastDay:null, days:0, records:[]});
+  const total = save => save.records.reduce((n,r) => n + r.stars.filter(Boolean).length, 0);
+  function day(date = new Date()) {
+    return [date.getFullYear(),String(date.getMonth()+1).padStart(2,"0"),String(date.getDate()).padStart(2,"0")].join("-");
+  }
+  function checkin(save, today = day()) {
+    if (save.lastDay && save.lastDay >= today) return 0;
+    save.lastDay = today;
+    save.days++;
+    save.coins += rewards.daily;
+    return rewards.daily;
+  }
+  function finish(save,index,ms,errors) {
+    if (!stages[index] || index > save.records.length) throw Error("关卡尚未解锁");
+    const record = save.records[index] ??= {stars:[false,false,false], best:ms, clears:0};
+    const achieved = [true, ms <= stages[index].limit * 1000, errors === 0];
+    const earned = achieved.map((a,i) => a && !record.stars[i]);
+    const repeat = record.clears ? rewards.repeat : 0;
+    const gain = earned.filter(Boolean).length * rewards.star + repeat;
+    record.stars = record.stars.map((a,i) => a || achieved[i]);
+    record.best = Math.min(record.best ?? ms,ms);
+    record.clears++;
+    save.coins += gain;
+    return {achieved, earned, repeat, gain};
+  }
+  function validate(s) {
+    const valid = v => Number.isSafeInteger(v) && v >= 0 && v <= 1e12;
+    const dateOK = v => typeof v === "string" && /^\d{4}-\d\d-\d\d$/.test(v) &&
+      Number.isFinite(Date.parse(v)) && new Date(v).toISOString().slice(0,10) === v;
+    if (!s || s.game !== "KanaTrip" || ![1,2].includes(s.version) || !valid(s.coins) || !valid(s.days) ||
+        (s.days ? !dateOK(s.lastDay) : s.lastDay !== null) ||
+        !Array.isArray(s.records) || s.records.length > stages.length) throw Error("存档格式不兼容");
+    let coins = s.days * rewards.daily;
+    const records = s.records.map((r,i) => {
+      const level = stages[i];
+      if (!r || !Array.isArray(r.stars) || r.stars.length !== 3 ||
+          !r.stars.every(v => typeof v === "boolean") || !r.stars[0] ||
+          !valid(r.clears) || !r.clears) throw Error("关卡记录无效");
+      // Retain earned stars. Keep legacy times separate from the new challenges.
+      const old = s.version === 1;
+      const best = old && level.boss ? null : r.best;
+      const legacyBest = old ? r.best : r.legacyBest;
+      if ((best !== null && !valid(best)) || (legacyBest !== undefined && !valid(legacyBest)) ||
+          (best === null && (!level.boss || !valid(legacyBest))) ||
+          (old && !valid(r.best)) ||
+          r.stars[1] !== ((best !== null && best <= level.limit*1000) ||
+            legacyBest <= level.oldLimit*1000)) throw Error("关卡记录无效");
+      coins += r.stars.filter(Boolean).length * rewards.star + (r.clears-1)*rewards.repeat;
+      const record = {stars:r.stars.slice(),best,clears:r.clears};
+      if (legacyBest !== undefined) record.legacyBest = legacyBest;
+      return record;
+    });
+    if (coins !== s.coins) throw Error("Coin 与奖励记录不符");
+    return {...fresh(),coins,days:s.days,lastDay:s.lastDay,records};
+  }
+  return {rows, stages, scripts, questions, rewards, fresh, total, day, checkin, finish, validate};
+})();
+if (typeof module !== "undefined") module.exports = Kana;
+
