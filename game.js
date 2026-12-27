@@ -27,7 +27,7 @@ const icons = {
 const icon = name => `<svg aria-hidden="true" class="icon ${name}" viewBox="0 0 24 24">${icons[name]}</svg>`;
 const button = (action,label,cls="",extra="") => `<button class="${cls}" data-act="${action}" ${extra}>${label}</button>`;
 const money = n => `<b class="money">${icon("coin")}+${n}</b>`;
-const num = i => String(i+1).padStart(2,"0");
+const levelCode = i => `${world+1}-${i+1}`;
 const seconds = ms => (Math.ceil(ms / 100) / 10).toFixed(1) + " s";
 let toastTimer, memoryOnly = false, raw = null;
 let save = Kana.fresh();
@@ -160,9 +160,10 @@ function drawMap() {
     </svg>` + points.map(([x,y],j)=>{
     const i = page * perPage+j, stage = stages[i], record = records()[i];
     const active = i === records().length, locked = !record && !active;
-    const label = `第 ${i+1} 关 ${stage.script} ${stage.title} ${locked?"未解锁":record?record.stars.filter(Boolean).length+" 星":"开始"}`;
+    const code = levelCode(i);
+    const label = `${code} ${stage.script} ${stage.title} ${locked?"未解锁":record?record.stars.filter(Boolean).length+" 星":"开始"}`;
     return button("level",`${i===marker?Shop.pet(save.outfit):""}
-      <span class="disc">${stage.boss?icon("crown"):""}${i+1}${locked?`<em>${icon("lock")}</em>`:""}</span>${stars(record?.stars)}`,
+      <span class="disc">${stage.boss?icon("crown"):""}<b class="levelCode${code.length>3?" long":""}">${code}</b>${locked?`<em>${icon("lock")}</em>`:""}</span>${stars(record?.stars)}`,
       "node "+(active?"active":locked?"locked":"cleared")+(stage.boss?" boss":""),
       `data-id="${i}" style="--x:${x}%;--y:${y}%" aria-label="${label}" title="${label}"`);
   }).join("");
@@ -221,7 +222,7 @@ function study(pos=0) {
       <div class="gloss"><b>${roman}</b><span>${meaning}</span></div></div>
       ${speaker(word,word)}</div>`;
   }).join("");
-  show("study",`<h2 id="heading">第 ${num(selected)} 关 · ${s.script}</h2>
+  show("study",`<h2 id="heading">${levelCode(selected)} · ${s.script}</h2>
     <div class="letters">${s.cards.map((v,j)=>button("study",v[s.k],j===pos?"chosen":"",`lang="ja" data-id="${j}" aria-pressed="${j===pos}"`)).join("")}</div>
     <div class="reading"><strong lang="ja">${glyph}</strong><b>${c[2]}</b>${speaker(c[1],glyph)}</div>
     ${tip?`<p class="tip">${tip}</p>`:""}
@@ -272,14 +273,14 @@ function book(k) {
     <p>を / ヲ 通常读作 o，表中用 wo 区分。ん / ン 表示拨音。</p>`);
 }
 function heading(i,label) {
-  return `<div class="kicker">第 ${num(i)} 关　·　${stages[i].script}</div><h2 id="heading">${label}</h2>`;
+  return `<div class="kicker">${levelCode(i)}　·　${stages[i].script}</div><h2 id="heading">${label}</h2>`;
 }
 function conditions(s) {
   return ["完成全部 "+s.count+" 题",s.limit+" 秒内完成","全程无误"];
 }
 function preview(i) {
   refresh();
-  if (i>records().length) return toast((stages[i].boss ? stages[i].title+" · " : "")+"先通过第 "+i+" 关");
+  if (i>records().length) return toast((stages[i].boss ? stages[i].title+" · " : "")+"先通过 "+levelCode(i-1));
   selected = i;
   const s = stages[i], record = records()[i];
   const range = s.advanced ? s.tip : s.boss ? (s.k ? "平片混排 · 每题四字" : "平假名 · 每题两字")+" · 六选一" :
@@ -303,7 +304,7 @@ function start(i) {
   page = Math.floor(i/perPage);
   drawMap();
   run = {i, s, items:Kana.questions(s), index:0, errors:0, busy:false, missed:new Set(), elapsed:0};
-  show("play",`<div class="kicker" id="heading">第 ${num(i)} 关　·　${s.script}　${s.title}</div>
+  show("play",`<div class="kicker" id="heading">${levelCode(i)}　·　${s.script}　${s.title}</div>
     <div class="stats">
       <div><div class="counts"><strong id="counter"></strong><span id="faults"></span></div>
         <div class="bar" aria-hidden="true"><div></div></div></div>
@@ -471,7 +472,7 @@ function saves() {
   show("saves",`<h2 id="heading">游戏存档</h2>${stats(save)}
     <p>${memoryOnly?"浏览器存储不可用或存档异常，请及时导出进度。":"进度、购买和穿戴记录自动保存在本浏览器。"}</p>
     <div class="actions">${button("import",icon("upload")+"导入存档","secondary")}${button("export",icon("download")+"导出存档","primary")}</div>
-    <small>日语之旅 · v0.6.1</small>`);
+    <small>日语之旅 · v0.6.2</small>`);
 }
 function download() {
   refresh();
