@@ -102,7 +102,26 @@ const Kana = (() => {
     });
   }
   const rewards = {star:30, repeat:5, daily:20};
-  const fresh = () => ({game:"KanaTrip", version:5, coins:0, lastDay:null, days:0, records:[],summer:[],world:0});
+  // Permanent IDs and prices also determine the balance of exported saves.
+  const outfits = [
+    ["scarf","旅行红巾",0,"#ffebce"],["sailor","海风水手",300,"#ddf1fc"],
+    ["sakura","花见和服",400,"#ffe2e9"],["straw","麦田旅人",450,"#edf3cf"],
+    ["festival","花火浴衣",550,"#e6e5ff"],["shrine","神社巫女",600,"#ffe1d4"]
+  ].map(([id,name,price,tint])=>({id,name,price,tint}));
+  const souvenirs = [
+    ["blossom","樱花",200,0,"桜","さくら","sakura","桜が咲いた。","樱花开了。"],
+    ["torii","鸟居",250,0,"鳥居","とりい","torii","赤い鳥居をくぐる。","穿过红色的鸟居。"],
+    ["charm","御守",250,0,"お守り","おまもり","omamori","お守りを買った。","买了一个御守。"],
+    ["fuji","富士山",300,0,"富士山","ふじさん","Fujisan","富士山が見える。","能看见富士山。"],
+    ["fish","金鱼",200,1,"金魚","きんぎょ","kingyo","金魚が泳いでいる。","金鱼在游泳。"],
+    ["drum","太鼓",250,1,"太鼓","たいこ","taiko","太鼓の音が聞こえる。","能听见太鼓的声音。"],
+    ["robe","浴衣",250,1,"浴衣","ゆかた","yukata","浴衣を着て出かける。","穿着浴衣出门。"],
+    ["fireworks","烟花",300,1,"花火","はなび","hanabi","夜空に花火が上がる。","烟花升上夜空。"]
+  ].map(([id,name,price,world,word,kana,roman,example,translation])=>
+    ({id,name,price,world,word,kana,roman,example,translation}));
+  const goods = [...outfits,...souvenirs];
+  const fresh = () => ({game:"KanaTrip", version:6, coins:0, lastDay:null, days:0, records:[],summer:[],world:0,
+    owned:[],outfit:"scarf"});
   // Version 1 used a different challenge format. Only later times are comparable.
   const fastest = r => {
     const times = [r.best,r.previousBest,r.bestBeforeExtension].filter(t=>t!=null);
@@ -112,6 +131,20 @@ const Kana = (() => {
   const starsIn = (save,w) => worldRecords(save,w).reduce((n,r) => n + r.stars.filter(Boolean).length, 0);
   const total = save => starsIn(save,0)+starsIn(save,1);
   const unlocked = (save,w) => w===0 || (w===1 && starsIn(save,0)>=unlockStars);
+  const owns = (save,id) => id==="scarf" || save.owned.includes(id);
+  function buy(save,id) {
+    const item=goods.find(g=>g.id===id);
+    if (!item || owns(save,id) || save.coins<item.price || !unlocked(save,item.world??0)) return false;
+    save.coins-=item.price;
+    save.owned.push(id);
+    if (!item.word) save.outfit=id;
+    return true;
+  }
+  function equip(save,id) {
+    if (!outfits.some(g=>g.id===id) || !owns(save,id)) return false;
+    save.outfit=id;
+    return true;
+  }
   function day(date = new Date()) {
     return [date.getFullYear(),String(date.getMonth()+1).padStart(2,"0"),String(date.getDate()).padStart(2,"0")].join("-");
   }
@@ -141,7 +174,7 @@ const Kana = (() => {
     const valid = v => Number.isSafeInteger(v) && v >= 0 && v <= 1e12;
     const dateOK = v => typeof v === "string" && /^\d{4}-\d\d-\d\d$/.test(v) &&
       Number.isFinite(Date.parse(v)) && new Date(v).toISOString().slice(0,10) === v;
-    if (!s || s.game !== "KanaTrip" || ![1,2,3,4,5].includes(s.version) || !valid(s.coins) || !valid(s.days) ||
+    if (!s || s.game !== "KanaTrip" || ![1,2,3,4,5,6].includes(s.version) || !valid(s.coins) || !valid(s.days) ||
         (s.days ? !dateOK(s.lastDay) : s.lastDay !== null) ||
         !Array.isArray(s.records) || s.records.length > stages.length) throw Error("存档格式不兼容");
     let coins = s.days * rewards.daily;
@@ -190,11 +223,20 @@ const Kana = (() => {
       coins += r.stars.filter(Boolean).length * rewards.star + (r.clears-1)*rewards.repeat;
       return {stars:r.stars.slice(),best:r.best,clears:r.clears};
     });
-    if (coins !== s.coins) throw Error("Coin 与奖励记录不符");
-    return {...fresh(),coins,days:s.days,lastDay:s.lastDay,records,summer,world};
+    const owned = s.version>=6 ? s.owned : [];
+    const outfit = s.version>=6 ? s.outfit : "scarf";
+    if (!Array.isArray(owned) || owned.length>=goods.length || new Set(owned).size!==owned.length ||
+        !outfits.some(g=>g.id===outfit) || !owns({owned},outfit)) throw Error("装扮记录无效");
+    for (const id of owned) {
+      const item=goods.find(g=>g.id===id);
+      if (!item?.price || !unlocked({records},item.world??0)) throw Error("购买记录无效");
+      coins-=item.price;
+    }
+    if (coins !== s.coins) throw Error("Coin 与收支记录不符");
+    return {...fresh(),coins,days:s.days,lastDay:s.lastDay,records,summer,world,owned:owned.slice(),outfit};
   }
   return {rows, stages, scripts, questions, rewards, fresh, total, day, checkin, finish, validate, fastest,
-    unlocked,unlockStars,worldRecords,starsIn};
+    unlocked,unlockStars,worldRecords,starsIn,outfits,souvenirs,goods,owns,buy,equip};
 })();
 if (typeof module !== "undefined") module.exports = Kana;
 

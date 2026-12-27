@@ -6,6 +6,7 @@ const panel = $("#panel");
 const key = "kana.trip.v1";
 const perPage = 6;
 const icons = {
+  bag:'<path d="M4 8h16l1 13H3ZM8 10V7a4 4 0 0 1 8 0v3"/>',
   worlds:'<circle cx="12" cy="12" r="9.5"/><ellipse cx="12" cy="12" rx="4.3" ry="9.5"/><path d="M3 12h18"/>',
   speaker:'<path d="M3 9h4l5-4v14l-5-4H3Z" fill="currentColor"/><path d="M16 8q4 4 0 8M19 5q7 7 0 14"/>',
   crown:'<path d="m2 6 5.5 4L12 3l4.5 7L22 6l-3 12H5Z" fill="#ffcf3a" stroke="#ac5726"/><path d="M6 21h12" stroke="#ac5726"/>',
@@ -76,6 +77,7 @@ function refresh() {
       }
       raw = next;
       drawMap();
+      Shop.redraw();
     }
   } catch { memoryOnly = true; }
 }
@@ -107,7 +109,8 @@ function show(kind,html,cls="") {
 }
 const checked = () => save.lastDay && save.lastDay >= day();
 function toolbar() {
-  $("#tools").innerHTML = `<div class="balance" title="Coin" aria-label="${save.coins} Coin">${icon("coin")}${save.coins.toLocaleString()}</div><i></i>` +
+  $("#tools").innerHTML = button("shop",icon("coin")+save.coins.toLocaleString()+icon("bag"),"balance",
+    `title="旅行商店" aria-label="旅行商店，余额 ${save.coins} Coin"`)+"<i></i>" +
     button("worlds",icon("worlds")+"<span>世界</span>","","aria-label='切换世界'")+
     button("book",icon("book")+"<span>"+(world?"进阶音图":"五十音图")+"</span>","",world?"aria-label='进阶音图'":"aria-label='五十音图'")+
     button("daily",icon("calendar")+"<span>"+(checked()?"已签到":"每日签到")+"</span>",checked()?"":"dot","aria-label='每日签到'")+
@@ -146,6 +149,7 @@ function drawMap() {
   $(".ribbon").innerHTML="WORLD 0"+(world+1)+" "+icon("right");
   $("h1").innerHTML=names[world]+`<span lang="ja">${world?"夏祭":"かな"}</span>`;
   $("#total").innerHTML = `${icon("star")}<b>${Kana.starsIn(save,world)}</b><small>/ ${stages.length*3}</small><i></i>${icon("flag")}<b>${records().length}</b><small>/ ${stages.length}</small>`;
+  const marker = Math.min(records().length,(page+1)*perPage-1);
   $("#trail").innerHTML = `<svg class="path" viewBox="0 0 1000 500" preserveAspectRatio="none" aria-hidden="true">
     <defs><path id="road" d="M130 345 C180 346 193 285 270 285 S350 335 420 335 S500 290 575 290 S645 345 720 345 S797 285 870 285"/></defs>
     <use href="#road" stroke="#bd914f" stroke-opacity=".52" stroke-width="39"/>
@@ -156,7 +160,7 @@ function drawMap() {
     const i = page * perPage+j, stage = stages[i], record = records()[i];
     const active = i === records().length, locked = !record && !active;
     const label = `第 ${i+1} 关 ${stage.script} ${stage.title} ${locked?"未解锁":record?record.stars.filter(Boolean).length+" 星":"开始"}`;
-    return button("level",`${active?'<img src="cat.svg" alt="">':""}
+    return button("level",`${i===marker?Shop.pet(save.outfit):""}
       <span class="disc">${stage.boss?icon("crown"):""}${i+1}${locked?`<em>${icon("lock")}</em>`:""}</span>${stars(record?.stars)}`,
       "node "+(active?"active":locked?"locked":"cleared")+(stage.boss?" boss":""),
       `data-id="${i}" style="--x:${x}%;--y:${y}%" aria-label="${label}" title="${label}"`);
@@ -447,14 +451,16 @@ function claim() {
   toast(amount?"签到成功　+"+amount+" Coin":"今日已签到");
 }
 function stats(s) {
-  return `<div class="summary"><span>${icon("flag")}${s.records.length+s.summer.length} 关</span><span>${icon("star")}${total(s)} 星</span><span>${icon("coin")}${s.coins}</span></div>`;
+  const gifts=Kana.souvenirs.filter(g=>Kana.owns(s,g.id)).length;
+  return `<div class="summary"><span>${icon("flag")}${s.records.length+s.summer.length} 关</span><span>${icon("star")}${total(s)} 星</span><span>${icon("coin")}${s.coins}</span></div>
+    <p>装扮 ${s.owned.length-gifts+1} / ${Kana.outfits.length}　·　纪念品 ${gifts} / ${Kana.souvenirs.length}</p>`;
 }
 function saves() {
   refresh();
   show("saves",`<h2 id="heading">游戏存档</h2>${stats(save)}
-    <p>${memoryOnly?"浏览器存储不可用或存档异常，请及时导出进度。":"通关和签到后自动保存在本浏览器。"}</p>
+    <p>${memoryOnly?"浏览器存储不可用或存档异常，请及时导出进度。":"进度、购买和穿戴记录自动保存在本浏览器。"}</p>
     <div class="actions">${button("import",icon("upload")+"导入存档","secondary")}${button("export",icon("download")+"导出存档","primary")}</div>
-    <small>日语之旅 · v0.4.2</small>`);
+    <small>日语之旅 · v0.5.0</small>`);
 }
 function download() {
   refresh();
@@ -473,7 +479,7 @@ $("#file").onchange = async event => {
     const next = Kana.validate(JSON.parse(await file.text()));
     if (panelKind !== "saves") return;
     pending = next;
-    show("confirm",`<h2 id="heading">导入此存档？</h2>${stats(next)}<p>导入将覆盖当前进度和 Coin 余额。</p>
+    show("confirm",`<h2 id="heading">导入此存档？</h2>${stats(next)}<p>导入将覆盖当前进度、Coin 余额和商店记录。</p>
       <div class="actions">${button("save","取消","secondary")}${button("replace","确认覆盖","primary")}</div>`);
   } catch {toast("文件无效或版本不兼容，当前存档未更改");}
 };
@@ -490,10 +496,12 @@ function exit() {
     if ($(".exitBox")) { $(".exitBox").remove(); return; }
     panel.insertAdjacentHTML("beforeend",`<div class="exitBox"><strong>退出本次挑战？</strong><p>计时仍在继续，本次进度不会保存。</p><div class="actions">${button("leave","退出","secondary")}${button("resume","继续答题","primary")}</div></div>`);
     $(".exitBox .primary").focus();
-  } else if(panelKind==="review" || panelKind==="study") preview(selected);
+  } else if(panelKind==="storeDetail") Shop.actions.backStore();
+  else if(panelKind==="review" || panelKind==="study") preview(selected);
   else closePanel();
 }
 const actions = {
+  ...Shop.actions,
   worlds,switch:travel,advancedBook,basicBook:()=>book(0),tile,submit,undo,
   study, backToLevel:()=>preview(selected), listen:(_,el)=>listen(el),
   level:preview, prev:()=>changePage(page-1), next:()=>changePage(page+1), page:changePage,
