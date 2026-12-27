@@ -475,5 +475,58 @@ h2 .crown{width:1.16em;height:1.16em;vertical-align:-.14em}
   #tools .balance .bag{display:none}
   .stock{font-size:13px}
 }
+#towerGate{position:absolute;z-index:2;top:6%;right:5%;padding:6px 19px 6px 8px;gap:8px;background:#fff9e7;border:3px solid white;border-radius:42px;box-shadow:0 4px #e1bb78,0 7px 16px #52342640;color:#8d3727;font-size:clamp(15px,1.23vw,20px)}
+#towerGate small{display:block;margin-top:2px;font-size:.74em;color:#926032}
+#towerGate .daruma{width:2.9em;filter:drop-shadow(0 2px 0 #733d3233)}
+#towerGate:hover{background:#ffeabd}
+.towerIntro,.towerEnd{padding:22px 25px 24px}
+.towerIntro .closeBtn,.towerEnd .closeBtn{z-index:1;top:12px;right:12px}
+.towerBanner{display:grid;place-items:center;height:clamp(82px,17dvh,143px);border-radius:18px;margin-bottom:18px;background:url(spring.webp) center 26%/cover}
+.towerBanner.w1{background-image:url(summer.webp)}
+.towerBanner .daruma{height:clamp(72px,15dvh,126px);filter:drop-shadow(0 3px 0 #fff) drop-shadow(0 0 8px #ffdab0)}
+.hearts{display:inline-flex;align-items:center;gap:3px}
+.hearts svg{width:1.24em;height:1.24em}
+.hearts .full{fill:#f55249;stroke:#d0352f}
+.hearts .spent{fill:#e3dfd3;stroke:#cbc5b6}
+.towerIntro .hearts{margin-top:12px;font-size:20px}
+.towerIntro p{margin:9px 0 14px}
+.towerPrizes,.towerPrizes span,.towerStats,.towerTitle{display:flex;align-items:center}
+.towerPrizes{background:#f7f1e1;border-radius:13px;justify-content:space-evenly;padding:12px 0;font-size:14px;margin-bottom:12px;gap:4px}
+.towerPrizes span{gap:6px}
+.towerTitle{gap:12px;font-size:16px;justify-content:center;color:var(--quiet);font-weight:bold}
+.towerTitle strong{background:#264060;color:white;border-radius:24px;padding:6px 15px;font-size:17px}
+.towerStats{justify-content:space-between;margin:18px 0 6px;font-size:17px}
+.towerStats #time{margin:0;font-variant-numeric:tabular-nums}
+.towerStats #faults{display:flex}
+.towerPlay .timeBar div{transition:transform .04s linear}
+.towerStats:has(.late)+.timeBar div{background:#e45541}
+.towerPlay #hint.passed{color:#108067}
+.towerPlay #hint{min-height:1.65em}
+.towerPlay .options .wrong{color:#c1483a}
+.towerPlay .exitBox{z-index:3}
+.towerEnd .sum{margin:11px 0 16px}
+.reviewList{padding:12px;background:#f5f1e5;border-radius:16px;margin-bottom:13px}
+.reviewList p{margin:4px 0 0;max-height:20dvh;overflow:auto}
+.towerEnd .actions button{font-size:16px}
+@media(max-aspect-ratio:4/5),(max-width:660px){
+  #towerGate{top:6%;right:4%;font-size:14px;flex-direction:column;padding:4px 10px 7px;gap:0;border-radius:18px;border-width:2px;box-shadow:0 3px #dfb37b,0 4px 10px #66342d36}
+  #towerGate .daruma{width:2.6em}
+  .towerTitle{margin-right:16px;font-size:14px}
+  .towerStats{font-size:15px}
+  .towerStats .hearts{gap:2px}
+}
+@media(max-width:420px){
+  .towerIntro,.towerEnd{padding:17px 13px}
+  .towerPrizes,.towerStats{font-size:13px}
+  .towerPrizes span{gap:3px}
+  .towerIntro .kicker,.towerEnd .kicker{font-size:12px;margin-inline:0}
+  .towerEnd .actions button{font-size:14px}
+  .towerStats{margin-top:11px}
+}
+@media(max-height:490px) and (min-width:610px){
+  .towerPlay .towerStats{margin-top:5px}
+  .towerPlay .towerTitle strong{padding:3px 12px;font-size:14px}
+  .towerPlay.play #question .prompt{margin-block:3px;height:42px}
+}
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{animation:none!important;transition:none!important}}
 

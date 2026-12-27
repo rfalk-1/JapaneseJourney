@@ -120,8 +120,8 @@ const Kana = (() => {
   ].map(([id,name,price,world,word,kana,roman,example,translation])=>
     ({id,name,price,world,word,kana,roman,example,translation}));
   const goods = [...outfits,...souvenirs];
-  const fresh = () => ({game:"KanaTrip", version:6, coins:0, lastDay:null, days:0, records:[],summer:[],world:0,
-    owned:[],outfit:"scarf"});
+  const fresh = () => ({game:"KanaTrip", version:7, coins:0, lastDay:null, days:0, records:[],summer:[],world:0,
+    owned:[],outfit:"scarf",floors:[0,0]});
   // Version 1 used a different challenge format. Only later times are comparable.
   const fastest = r => {
     const times = [r.best,r.previousBest,r.bestBeforeExtension].filter(t=>t!=null);
@@ -131,6 +131,16 @@ const Kana = (() => {
   const starsIn = (save,w) => worldRecords(save,w).reduce((n,r) => n + r.stars.filter(Boolean).length, 0);
   const total = save => starsIn(save,0)+starsIn(save,1);
   const unlocked = (save,w) => w===0 || (w===1 && starsIn(save,0)>=unlockStars);
+  // Cleared floors form a continuous prefix, so a best score doubles as the reward ledger.
+  const towerTotal = n => 5*n + 5*Math.floor(n/5);
+  const floorPrize = n => towerTotal(n)-towerTotal(n-1);
+  function climb(save,w,n){
+    if(!unlocked(save,w) || n!==save.floors[w]+1) return 0;
+    save.floors[w]=n;
+    const gain=floorPrize(n);
+    save.coins+=gain;
+    return gain;
+  }
   const owns = (save,id) => id==="scarf" || save.owned.includes(id);
   function buy(save,id) {
     const item=goods.find(g=>g.id===id);
@@ -174,7 +184,7 @@ const Kana = (() => {
     const valid = v => Number.isSafeInteger(v) && v >= 0 && v <= 1e12;
     const dateOK = v => typeof v === "string" && /^\d{4}-\d\d-\d\d$/.test(v) &&
       Number.isFinite(Date.parse(v)) && new Date(v).toISOString().slice(0,10) === v;
-    if (!s || s.game !== "KanaTrip" || ![1,2,3,4,5,6].includes(s.version) || !valid(s.coins) || !valid(s.days) ||
+    if (!s || s.game !== "KanaTrip" || ![1,2,3,4,5,6,7].includes(s.version) || !valid(s.coins) || !valid(s.days) ||
         (s.days ? !dateOK(s.lastDay) : s.lastDay !== null) ||
         !Array.isArray(s.records) || s.records.length > stages.length) throw Error("存档格式不兼容");
     let coins = s.days * rewards.daily;
@@ -223,6 +233,10 @@ const Kana = (() => {
       coins += r.stars.filter(Boolean).length * rewards.star + (r.clears-1)*rewards.repeat;
       return {stars:r.stars.slice(),best:r.best,clears:r.clears};
     });
+    const floors=s.version>=7 ? s.floors : [0,0];
+    if (!Array.isArray(floors) || floors.length!==2 || !valid(floors[0]) || !valid(floors[1]) ||
+        (floors[1] && !unlocked({records},1))) throw Error("挑战记录无效");
+    coins+=towerTotal(floors[0])+towerTotal(floors[1]);
     const owned = s.version>=6 ? s.owned : [];
     const outfit = s.version>=6 ? s.outfit : "scarf";
     if (!Array.isArray(owned) || owned.length>=goods.length || new Set(owned).size!==owned.length ||
@@ -233,10 +247,11 @@ const Kana = (() => {
       coins-=item.price;
     }
     if (coins !== s.coins) throw Error("Coin 与收支记录不符");
-    return {...fresh(),coins,days:s.days,lastDay:s.lastDay,records,summer,world,owned:owned.slice(),outfit};
+    return {...fresh(),coins,days:s.days,lastDay:s.lastDay,records,summer,world,owned:owned.slice(),outfit,floors:floors.slice()};
   }
   return {rows, stages, scripts, questions, rewards, fresh, total, day, checkin, finish, validate, fastest,
-    unlocked,unlockStars,worldRecords,starsIn,outfits,souvenirs,goods,owns,buy,equip};
+    unlocked,unlockStars,worldRecords,starsIn,outfits,souvenirs,goods,owns,buy,equip,
+    climb,floorPrize,alternatives,shuffle};
 })();
 if (typeof module !== "undefined") module.exports = Kana;
 

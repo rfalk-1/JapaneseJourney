@@ -142,6 +142,7 @@ const springPages = ["平假名 · 上篇","平假名 · 下篇","片假名 · �
 const points = [[13,69],[27,57],[42,67],[57.5,58],[72,69],[87,57]];
 function drawMap() {
   toolbar();
+  Tower.gate();
   const pages=world ? Festival.pages : springPages;
   document.title="日语之旅 · "+names[world];
   $("#map").classList.toggle("summer",world===1);
@@ -314,6 +315,7 @@ function start(i) {
 }
 function tick() {
   if (!run || run.busy) return;
+  if (run.tower) return Tower.clock();
   const ms = run.elapsed + performance.now()-run.start;
   const remaining = Math.max(0,run.s.limit-ms/1000);
   const ratio = remaining/run.s.limit;
@@ -327,9 +329,11 @@ function question() {
   stopVoice();
   const {index,items,errors} = run, q = items[index];
   run.busy = false;
-  $("#counter").textContent = (index+1)+" / "+items.length;
-  $(".bar div").style.width = (100*index/items.length)+"%";
-  $("#faults").textContent = "错误 "+errors;
+  if (!run.tower) {
+    $("#counter").textContent = (index+1)+" / "+items.length;
+    $(".bar div").style.width = (100*index/items.length)+"%";
+    $("#faults").textContent = "错误 "+errors;
+  }
   if(q.build){
     run.picks=[];
     $("#question").className="assembly";
@@ -374,7 +378,9 @@ function submit(){
   if(!run||run.busy)return;
   const q=run.items[run.index];
   if(!q.build || run.picks.length!==q.correct.length)return;
-  if(run.picks.map(i=>q.tiles[i]).join("")!==q.correct){
+  const correct=run.picks.map(i=>q.tiles[i]).join("")===q.correct;
+  if(run.tower)return Tower.resolve(correct);
+  if(!correct){
     run.errors++;
     run.missed.add(q.correction);
     $("#faults").textContent="错误 "+run.errors;
@@ -392,6 +398,10 @@ function answer(id) {
   if (run.items[run.index].build) return tile(id);
   const q = run.items[run.index], el = $(".options").children[id];
   if (!el || el.disabled) return;
+  if (run.tower) {
+    if (q.answer!==id) el.classList.add("wrong");
+    return Tower.resolve(q.answer===id);
+  }
   const hint = $("#hint");
   if (q.answer !== id) {
     run.errors++;
@@ -453,14 +463,15 @@ function claim() {
 function stats(s) {
   const gifts=Kana.souvenirs.filter(g=>Kana.owns(s,g.id)).length;
   return `<div class="summary"><span>${icon("flag")}${s.records.length+s.summer.length} 关</span><span>${icon("star")}${total(s)} 星</span><span>${icon("coin")}${s.coins}</span></div>
-    <p>装扮 ${s.owned.length-gifts+1} / ${Kana.outfits.length}　·　纪念品 ${gifts} / ${Kana.souvenirs.length}</p>`;
+    <p>装扮 ${s.owned.length-gifts+1} / ${Kana.outfits.length}　·　纪念品 ${gifts} / ${Kana.souvenirs.length}</p>
+    ${s.floors.some(Boolean)?`<p>挑战最高层　五十音 ${s.floors[0]}　·　进阶假名 ${s.floors[1]}</p>`:""}`;
 }
 function saves() {
   refresh();
   show("saves",`<h2 id="heading">游戏存档</h2>${stats(save)}
     <p>${memoryOnly?"浏览器存储不可用或存档异常，请及时导出进度。":"进度、购买和穿戴记录自动保存在本浏览器。"}</p>
     <div class="actions">${button("import",icon("upload")+"导入存档","secondary")}${button("export",icon("download")+"导出存档","primary")}</div>
-    <small>日语之旅 · v0.5.0</small>`);
+    <small>日语之旅 · v0.6.0</small>`);
 }
 function download() {
   refresh();
@@ -494,13 +505,15 @@ function replace() {
 function exit() {
   if (panelKind==="play") {
     if ($(".exitBox")) { $(".exitBox").remove(); return; }
-    panel.insertAdjacentHTML("beforeend",`<div class="exitBox"><strong>退出本次挑战？</strong><p>计时仍在继续，本次进度不会保存。</p><div class="actions">${button("leave","退出","secondary")}${button("resume","继续答题","primary")}</div></div>`);
+    const note=run.tower?"计时仍在继续。已获奖励保留，下次从第 1 层开始。":"计时仍在继续，本次进度不会保存。";
+    panel.insertAdjacentHTML("beforeend",`<div class="exitBox"><strong>退出本次挑战？</strong><p>${note}</p><div class="actions">${button("leave","退出","secondary")}${button("resume","继续答题","primary")}</div></div>`);
     $(".exitBox .primary").focus();
   } else if(panelKind==="storeDetail") Shop.actions.backStore();
   else if(panelKind==="review" || panelKind==="study") preview(selected);
   else closePanel();
 }
 const actions = {
+  tower:Tower.intro,climb:Tower.begin,
   ...Shop.actions,
   worlds,switch:travel,advancedBook,basicBook:()=>book(0),tile,submit,undo,
   study, backToLevel:()=>preview(selected), listen:(_,el)=>listen(el),

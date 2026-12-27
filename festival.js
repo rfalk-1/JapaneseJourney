@@ -274,7 +274,7 @@ const Festival = (() => {
     samples.forEach((w,i)=>list.push(wordQuestion(w,modes[i%modes.length],s.boss?6:4,bank,shuffle)));
     return shuffle(list);
   }
-  return {stages,pages,questions,groups,toKatakana};
+  return {stages,pages,questions,groups,toKatakana,wordQuestion};
 })();
 if(typeof module!=="undefined") module.exports=Festival;
 
