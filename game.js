@@ -454,7 +454,7 @@ function saves() {
   show("saves",`<h2 id="heading">游戏存档</h2>${stats(save)}
     <p>${memoryOnly?"浏览器存储不可用或存档异常，请及时导出进度。":"通关和签到后自动保存在本浏览器。"}</p>
     <div class="actions">${button("import",icon("upload")+"导入存档","secondary")}${button("export",icon("download")+"导出存档","primary")}</div>
-    <small>日语之旅 · v0.4.1</small>`);
+    <small>日语之旅 · v0.4.2</small>`);
 }
 function download() {
   refresh();

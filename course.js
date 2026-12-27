@@ -23,7 +23,7 @@ const Kana = (() => {
       const cards = review ? pool : rows[row];
       if (i === 11) {
         return {script:k ? "平片混合" : script, k, title:k ? "终场挑战" : "中场挑战",
-          boss:true, review, pool, cards, count:23, limit:60, previousLimit:55, oldLimit:60};
+          boss:true, review, pool, cards, count:23, limit:k ? 80 : 60, previousLimit:55, oldLimit:60};
       }
       const title = review ? "中途复习" :
         cards[0][k] + " 行" + (row === 9 ? " + " + cards[2][k] : "");
@@ -102,9 +102,12 @@ const Kana = (() => {
     });
   }
   const rewards = {star:30, repeat:5, daily:20};
-  const fresh = () => ({game:"KanaTrip", version:4, coins:0, lastDay:null, days:0, records:[],summer:[],world:0});
+  const fresh = () => ({game:"KanaTrip", version:5, coins:0, lastDay:null, days:0, records:[],summer:[],world:0});
   // Version 1 used a different challenge format. Only later times are comparable.
-  const fastest = r => r.best == null ? r.previousBest ?? null : Math.min(r.best,r.previousBest ?? Infinity);
+  const fastest = r => {
+    const times = [r.best,r.previousBest,r.bestBeforeExtension].filter(t=>t!=null);
+    return times.length ? Math.min(...times) : null;
+  };
   const worldRecords = (save,w) => w===0 ? save.records : save.summer;
   const starsIn = (save,w) => worldRecords(save,w).reduce((n,r) => n + r.stars.filter(Boolean).length, 0);
   const total = save => starsIn(save,0)+starsIn(save,1);
@@ -138,7 +141,7 @@ const Kana = (() => {
     const valid = v => Number.isSafeInteger(v) && v >= 0 && v <= 1e12;
     const dateOK = v => typeof v === "string" && /^\d{4}-\d\d-\d\d$/.test(v) &&
       Number.isFinite(Date.parse(v)) && new Date(v).toISOString().slice(0,10) === v;
-    if (!s || s.game !== "KanaTrip" || ![1,2,3,4].includes(s.version) || !valid(s.coins) || !valid(s.days) ||
+    if (!s || s.game !== "KanaTrip" || ![1,2,3,4,5].includes(s.version) || !valid(s.coins) || !valid(s.days) ||
         (s.days ? !dateOK(s.lastDay) : s.lastDay !== null) ||
         !Array.isArray(s.records) || s.records.length > stages.length) throw Error("存档格式不兼容");
     let coins = s.days * rewards.daily;
@@ -151,24 +154,33 @@ const Kana = (() => {
       const legacyBest = s.version===1 ? r.best : r.legacyBest;
       const previousBest = s.version===1 ? (level.boss ? undefined : r.best) :
         s.version===2 ? r.best ?? undefined : r.previousBest;
-      const best = s.version>=3 ? r.best : null;
+      // The mixed-script finale had a 60-second limit in saves v3 and v4.
+      const finale = level.boss && level.k===1;
+      const migrateFinale = finale && (s.version===3 || s.version===4);
+      const bestBeforeExtension = migrateFinale ? r.best ?? undefined :
+        s.version>=5 ? r.bestBeforeExtension : undefined;
+      const best = s.version>=3 && !migrateFinale ? r.best : null;
       if ((legacyBest !== undefined && !valid(legacyBest)) ||
           (previousBest !== undefined && !valid(previousBest)) ||
+          (bestBeforeExtension !== undefined && (!finale || !valid(bestBeforeExtension))) ||
+          (migrateFinale && r.best===undefined) ||
           (best !== null && !valid(best)) ||
           (s.version===1 && !valid(r.best)) ||
           (s.version===2 && !valid(r.best) && !(level.boss && r.best===null)) ||
-          (best === null && previousBest === undefined && !(level.boss && valid(legacyBest))) ||
+          (best === null && previousBest === undefined && bestBeforeExtension === undefined && !(level.boss && valid(legacyBest))) ||
           r.stars[1] !== ((best !== null && best <= level.limit*1000) ||
+            bestBeforeExtension <= 60000 ||
             previousBest <= level.previousLimit*1000 || legacyBest <= level.oldLimit*1000))
         throw Error("关卡记录无效");
       coins += r.stars.filter(Boolean).length * rewards.star + (r.clears-1)*rewards.repeat;
       const record = {stars:r.stars.slice(),best,clears:r.clears};
+      if (bestBeforeExtension !== undefined) record.bestBeforeExtension = bestBeforeExtension;
       if (previousBest !== undefined) record.previousBest = previousBest;
       if (legacyBest !== undefined) record.legacyBest = legacyBest;
       return record;
     });
-    const world = s.version===4 ? s.world : 0;
-    const advanced = s.version===4 ? s.summer : [];
+    const world = s.version>=4 ? s.world : 0;
+    const advanced = s.version>=4 ? s.summer : [];
     if (![0,1].includes(world) || !Array.isArray(advanced) || advanced.length>festival.stages.length ||
         ((world===1 || advanced.length) && !unlocked({records},1))) throw Error("世界进度无效");
     const summer = advanced.map((r,i)=>{
