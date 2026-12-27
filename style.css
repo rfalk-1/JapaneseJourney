@@ -546,5 +546,68 @@ h2 .crown{width:1.16em;height:1.16em;vertical-align:-.14em}
   .towerPlay:has(.spotError) .towerTitle{font-size:12px}
   .towerPlay:has(.spotError) .towerTitle strong{font-size:15px;padding-inline:9px}
 }
+.autumn .scene,.destination.w2,.towerBanner.w2{background-image:url(autumn.webp)}
+.w2 .journalHead:before{background-image:linear-gradient(#7a260b59,#632104aa),url(autumn.webp)}
+.previewArt.w2:before{background-image:url(autumn.webp)}
+.autumn .world{left:27%;top:10%}
+.autumn h1{font-size:3.7em;color:#752c22;text-shadow:0 2px #fffadd,0 0 16px #fff5ca}
+.autumn h1 span{background:#fff4d7}
+.autumn #petals i{width:20px;height:20px;background:linear-gradient(#ed3822,#ffab29);clip-path:polygon(50% 0,60% 40%,88% 13%,75% 48%,100% 44%,75% 66%,83% 77%,52% 74%,49% 100%,45% 74%,12% 79%,25% 66%,0 44%,26% 48%,13% 13%,40% 40%)}
+.autumn .locked .disc{background:linear-gradient(#b78670,#845550)}
+.autumn .boss.locked .disc{background:linear-gradient(#91566c,#743e50)}
+.autumn #towerGate{background:#fff4cd;box-shadow:0 4px #c57044,0 7px 16px #52342640}
+.autumn #towerGate:hover{background:#ffe8b1}
+.destination.w2{background-position:center 34%}
+.wordStudy,.manual{width:min(480px,94vw);padding:24px}
+.wordStudy h2{font-size:22px}
+.wordTabs{display:flex;gap:6px;justify-content:space-between;margin:16px 0}
+.wordTabs button{border-radius:12px;background:#f2eedf;font-size:16px;flex:1;height:36px}
+.wordTabs button.chosen{color:white;background:#b74b29}
+.wordPaper{border-radius:17px;padding:18px 8px;background:linear-gradient(#fff2d7,#faf1e4);border:1px solid #f8dfb3}
+.wordPaper>strong{display:block;line-height:1.4;font-size:clamp(36px,8vw,48px)}
+.wordMeaning{margin-top:6px;color:#7d4229;font-weight:650;font-size:18px}
+.pronunciation{display:flex;justify-content:center;align-items:center;gap:8px;font-size:20px}
+.pronunciation span{font-family:"Segoe UI Symbol",sans-serif;color:#af411d}
+.pronunciation .listen{font-size:16px}
+.wordExample{border-top:1px dashed #dcb381;margin:18px 6px 0;padding-top:12px;line-height:1.8;color:#606e82;font-size:15px}
+.wordExample b{font-size:18px;color:var(--ink)}
+.wordStudy .actions{margin-top:14px}
+.wordPaper .vocabArt{width:80px;display:block;margin:0 auto 6px}
+.vocabQuestion .vocabArt{height:100%;width:90px;max-height:inherit}
+.advancedPlay.play #question.vocabQuestion .prompt{font-size:clamp(28px,7vw,46px);max-height:82px}
+.advancedPlay.play #question.vocabQuestion .options button{font-size:clamp(16px,4.5vw,23px);white-space:normal;line-height:1.23;padding:14px 4px 6px}
+.wordUnit{width:100%;justify-content:space-between;border-top:1px dashed #d8d5bc;text-align:left;padding:13px 5px}
+.wordUnit b{font-size:16px}
+.wordUnit small{display:block;margin-top:5px;color:#62768a;font-size:14px;line-height:1.55;font-weight:500}
+.wordUnit:hover{color:#b6462d;background:#fff4d9}
+.wordUnit .icon{width:17px}
+@media(max-aspect-ratio:4/5),(max-width:660px){
+ .autumn .scene{background-image:url(autumn-mobile.webp)}
+ .autumn .world{left:30%;top:10%}
+ .autumn h1{font-size:3.08em}
+ .wordStudy,.manual{padding:20px 13px 15px}
+ .wordTabs{gap:4px;margin:10px 0}
+ .wordStudy h2{font-size:18px}
+ .wordPaper{padding:11px 6px}
+ .wordPaper .vocabArt{width:62px}
+ .wordExample b{font-size:16px}
+ .wordMeaning,.pronunciation{font-size:16px}
+ .wordStudy .actions{margin-top:8px}
+ .wordStudy .actions button{font-size:15px}
+ .wordStudy .credit{font-size:11px}
+ .advancedPlay.play #question.vocabQuestion .prompt{max-height:68px}
+ .worlds .destination{padding:14px;gap:2px}
+ .worlds .destination strong{font-size:20px}
+ .worlds .destination span span{font-size:13px;gap:3px}
+ .store .stockList.gifts{gap:6px}
+}
+@media(max-height:590px){
+ .advancedPlay.play #question.vocabQuestion .prompt{max-height:48px}
+ .wordStudy .kicker{margin-bottom:3px}
+ .wordExample{margin-top:10px;padding-top:6px}
+ .wordPaper .vocabArt{width:44px}
+ .wordStudy .actions button{padding-block:9px}
+ .wordStudy .credit{margin-top:10px}
+}
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{animation:none!important;transition:none!important}}
 

@@ -37,6 +37,14 @@ const Shop = (() => {
 
   const burst=(x,y,r,color)=>`<g transform="translate(${x} ${y})" stroke="${color}" stroke-width="4">${repeat(12,i=>`<path transform="rotate(${30*i})" d="M0 -7V-${r*.72}M0 -${r}v1"/>`)}<circle r="3" fill="#fff4aa"/></g>`;
   const pictures={
+    leaf:`<path fill="#ff6138" d="M56 5L65 40 94 18 82 48 105 42 79 68 87 76 56 72 23 77 32 67 6 41 30 48 18 18 46 40Z"/>
+      <path d="M56 65Q55 81 48 91"/><path stroke="#ffda64" d="M56 24V66M33 38L56 66 79 38M28 56L56 67 84 56"/>`,
+    fan:`<path fill="#ffc65a" d="M7 39Q56-11 105 39L71 68Q56 58 41 68Z"/>
+      ${repeat(7,i=>`<path stroke="#aa5b30" d="M56 85L${10+15.3*i} ${40-19*Math.sin(i*Math.PI/6)}"/>`)}
+      ${flower(42,39,11)}${flower(62,32,8)}<circle fill="#ffd572" cx="56" cy="85" r="5"/>`,
+    hills:`<circle cx="76" cy="27" r="20" fill="#ff784b" stroke="none"/><path fill="#de6437" d="M6 80L44 17 84 80Z"/><path fill="#ffa635" d="M38 80L76 37 106 80Z"/><path stroke="#973a28" d="M12 87H99"/>`,
+    temple:`<path fill="#ed5931" d="M26 27H86V84H26Z"/><path stroke="#ffeaa4" stroke-width="6" d="M36 27V81M50 27V81M63 27V81M76 27V81"/>
+      ${repeat(3,i=>`<path fill="#45425c" transform="translate(0 ${i*23})" d="M10 27Q36 26 56 6Q76 26 102 27L89 34H23Z"/>`)}<path d="M16 88H96"/>`,
     blossom:`<path fill="#66b690" d="M33 75Q41 32 93 22Q99 65 33 75Z"/><path stroke="#397967" d="M37 70L82 35"/>`+flower(43,46,33)+flower(78,68,19,"#ffc6c4"),
     torii:`<circle fill="#ffb48a" stroke="none" cx="57" cy="50" r="39"/>
      <path fill="#eb5039" d="M30 27H40L35 88H23ZM72 27H82L89 88H77Z"/>
@@ -71,7 +79,7 @@ const Shop = (() => {
   const picture = item=>item.word ? `<svg class="souvenirArt" viewBox="0 0 112 96" fill="none" stroke="#5d4050" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${pictures[item.id]}</svg>`:pet(item.id);
   let tab=0, region=0, selectedId=null;
   const labels=["小猫装扮","纪念品","旅行手帐"];
-  const regions=["春日富士","夏日祭"];
+  const regions=["春日富士","夏日祭","秋日京都"];
   const owned=item=>Kana.owns(save,item.id);
   const available=item=>Kana.unlocked(save,item.world??0);
   const price=n=>`<span class="shopPrice">${icon("coin")}${n.toLocaleString()}</span>`;
@@ -85,14 +93,14 @@ const Shop = (() => {
     const worn = item.id===save.outfit;
     const state = worn ? icon("yes")+"穿戴中" : owned(item)? (item.word?"已收录":"已拥有") :
       !available(item)?icon("lock"):price(item.price);
-    return button("viewItem",`<span class="displayArt" style="--tint:${item.tint??(item.world?"#e7e8fb":"#fce9db")}">${picture(item)}</span>
+    return button("viewItem",`<span class="displayArt" style="--tint:${item.tint??["#fce9db","#e7e8fb","#ffebc2"][item.world]}">${picture(item)}</span>
       <strong>${item.name}</strong><small>${state}</small>`,"stock"+(worn?" worn":"")+(owned(item)?" collected":""),
       `data-item="${item.id}" ${available(item)?"":"disabled"}`);
   }
   function shelf(w){
     const group=Kana.souvenirs.filter(i=>i.world===w), open=Kana.unlocked(save,w);
     const caption=open ? `${group.filter(owned).length} / ${group.length}` :
-      `${icon("lock")} 五十音 ${Kana.starsIn(save,0)} / ${Kana.unlockStars} 星`;
+      `${icon("lock")} ${names[w-1]} ${Kana.starsIn(save,w-1)} / ${Kana.unlockStars} 星`;
     return `<div class="shelf"><strong>${regions[w]}</strong><small>${caption}</small></div>
       <div class="stockList gifts">${group.map(card).join("")}</div>`;
   }
@@ -100,9 +108,9 @@ const Shop = (() => {
     const group=Kana.souvenirs.filter(i=>i.world===region), open=Kana.unlocked(save,region);
     const count=group.filter(owned).length;
     return `<div class="journal w${region}">
-      <div class="journalHead">${button("albumPage",icon("left"),"",'aria-label="上一页" '+(region===0?"disabled":""))}
-        <div><strong>${regions[region]}</strong><small>${open?`已收录 ${count} / 4`:`五十音 ${Kana.unlockStars} 星解锁`}</small></div>
-        ${button("albumPage",icon("right"),"",'aria-label="下一页" '+(region===1?"disabled":""))}</div>
+      <div class="journalHead">${button("albumPage",icon("left"),"",'aria-label="上一页" data-id="-1" '+(region===0?"disabled":""))}
+        <div><strong>${regions[region]}</strong><small>${open?`已收录 ${count} / 4`:`${names[region-1]} ${Kana.unlockStars} 星解锁`}</small></div>
+        ${button("albumPage",icon("right"),"",'aria-label="下一页" data-id="1" '+(region===regions.length-1?"disabled":""))}</div>
       <div class="stamps">${group.map(item=>button("viewItem",
         `${picture(item)}<strong lang="ja">${owned(item)?item.word:item.name}</strong>
          <small>${owned(item)?item.kana:open?"去收集":icon("lock")}</small>`,
@@ -112,7 +120,7 @@ const Shop = (() => {
     tab=n;
     selectedId=null;
     const content=tab===0?`<div class="stockList">${Kana.outfits.map(card).join("")}</div>`:
-      tab===1?shelf(0)+shelf(1):journal();
+      tab===1?regions.map((_,w)=>shelf(w)).join(""):journal();
     show("store",header()+`<div class="tabs">${labels.map((name,j)=>button("storeTab",name,tab===j?"on":"",`data-id="${j}" aria-pressed="${tab===j}"`)).join("")}</div>`+content);
   }
   function view(id) {
@@ -152,7 +160,7 @@ const Shop = (() => {
   }
   const actions={
     shop:open,storeTab:browse,viewItem:(_,el)=>view(el.dataset.item),backStore:()=>browse(tab),
-    purchase:()=>commit(true),wear:()=>commit(false),albumPage:()=>{region=1-region;browse(2)},
+    purchase:()=>commit(true),wear:()=>commit(false),albumPage:delta=>{region+=delta;browse(2)},
     album:()=>{region=Kana.goods.find(g=>g.id===selectedId).world;browse(2)}
   };
   function redraw(){

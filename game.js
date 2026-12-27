@@ -35,14 +35,14 @@ try {
   raw = localStorage.getItem(key);
   if (raw !== null) save = Kana.validate(JSON.parse(raw));
 } catch { memoryOnly = true; }
-const names = ["五十音","进阶假名"];
+const names = ["五十音","进阶假名","基础词汇"];
 const records = ()=>Kana.worldRecords(save,world);
 const currentPage = ()=>Math.floor(Math.min(stages.length-1,records().length)/perPage);
-let world=save.world, stages=world ? Festival.stages : Kana.stages;
+let world=save.world, stages=Kana.courses[world];
 let page=currentPage();
 function setWorld(n) {
   world=n;
-  stages=world ? Festival.stages : Kana.stages;
+  stages=Kana.courses[world];
   page=currentPage();
 }
 let run = null, pending = null, panelKind = "", selected = 0;
@@ -109,20 +109,20 @@ function show(kind,html,cls="") {
 }
 const checked = () => save.lastDay && save.lastDay >= day();
 function toolbar() {
+  const bookName=["五十音图","进阶音图","词汇手册"][world];
   $("#tools").innerHTML = button("shop",icon("coin")+save.coins.toLocaleString()+icon("bag"),"balance",
     `title="旅行商店" aria-label="旅行商店，余额 ${save.coins} Coin"`)+"<i></i>" +
     button("worlds",icon("worlds")+"<span>世界</span>","","aria-label='切换世界'")+
-    button("book",icon("book")+"<span>"+(world?"进阶音图":"五十音图")+"</span>","",world?"aria-label='进阶音图'":"aria-label='五十音图'")+
+    button("book",icon("book")+"<span>"+bookName+"</span>","",`aria-label="${bookName}"`)+
     button("daily",icon("calendar")+"<span>"+(checked()?"已签到":"每日签到")+"</span>",checked()?"":"dot","aria-label='每日签到'")+
     button("save",icon("save")+"<span>存档</span>",memoryOnly?"dot":"","aria-label='存档'");
 }
 function worlds() {
   refresh();
-  const stars=Kana.starsIn(save,0);
   show("worlds",`<h2 id="heading">选择世界</h2>`+names.map((name,w)=>{
     const open=Kana.unlocked(save,w);
     const info=open ? `${icon("star")}${Kana.starsIn(save,w)} / 72　${icon("flag")}${Kana.worldRecords(save,w).length} / 24` :
-      `${icon("lock")} 五十音 ${stars} / ${Kana.unlockStars} 星`;
+      `${icon("lock")} ${names[w-1]} ${Kana.starsIn(save,w-1)} / ${Kana.unlockStars} 星`;
     return button("switch",`<span><small>WORLD 0${w+1}</small><strong>${name}</strong>
       <span>${info}</span></span>${icon(w===world?"yes":open?"right":"lock")}`,
       "destination w"+w+(w===world?" here":""),`data-id="${w}" ${open?"":"disabled"}`);
@@ -143,12 +143,13 @@ const points = [[13,69],[27,57],[42,67],[57.5,58],[72,69],[87,57]];
 function drawMap() {
   toolbar();
   Tower.gate();
-  const pages=world ? Festival.pages : springPages;
+  const pages=[springPages,Festival.pages,Kyoto.pages][world];
   document.title="日语之旅 · "+names[world];
   $("#map").classList.toggle("summer",world===1);
+  $("#map").classList.toggle("autumn",world===2);
   $("#map").setAttribute("aria-label","世界 "+(world+1)+" "+names[world]);
   $(".ribbon").innerHTML="WORLD 0"+(world+1)+" "+icon("right");
-  $("h1").innerHTML=names[world]+`<span lang="ja">${world?"夏祭":"かな"}</span>`;
+  $("h1").innerHTML=names[world]+`<span lang="ja">${["かな","夏祭","紅葉"][world]}</span>`;
   $("#total").innerHTML = `${icon("star")}<b>${Kana.starsIn(save,world)}</b><small>/ ${stages.length*3}</small><i></i>${icon("flag")}<b>${records().length}</b><small>/ ${stages.length}</small>`;
   const marker = Math.min(records().length,(page+1)*perPage-1);
   $("#trail").innerHTML = `<svg class="path" viewBox="0 0 1000 500" preserveAspectRatio="none" aria-hidden="true">
@@ -209,6 +210,7 @@ const tips = {
 };
 function study(pos=0) {
   const s = stages[selected];
+  if(s.vocab)return vocabulary(selected,pos,false);
   if (s.advanced) return festivalLesson(s);
   if (s.review || !s.cards[pos]) return;
   const c = s.cards[pos], glyph = c[s.k], last = pos===s.cards.length-1;
@@ -231,6 +233,28 @@ function study(pos=0) {
     ${last ? button("play","开始挑战"+icon("right"),"primary") :
       button("study","下一个"+icon("right"),"primary",`data-id="${pos+1}"`)}</div>
     <small class="credit">自由学习 · 无奖励　|　<a href="./audio-sources.html" target="_blank" rel="noopener">真人录音与来源</a></small>`);
+}
+function vocabulary(i,pos,manual){
+  const s=Kyoto.stages[i], w=s.pool[pos];
+  if(s.boss || !w)return;
+  const pick=(j,content,cls="")=>button("wordCard",content,cls,`data-id="${j}" data-unit="${i}" data-manual="${Number(manual)}"`);
+  const art=Kyoto.drawings[w.word]?Kyoto.illustration(w.word):"";
+  show(manual?"manualCard":"study",heading(i,s.title)+
+    `<div class="wordTabs">${s.pool.map((_,j)=>pick(j,j+1,j===pos?"chosen":"")).join("")}</div>
+    <div class="wordPaper">${art}<strong lang="ja">${w.word}</strong>
+    <div class="pronunciation"><b lang="ja">${w.kana}</b><span title="东京式重音">${"⓪①②③④⑤⑥"[w.pitch]}</span>
+    ${button("listen",icon("speaker"),"listen",`data-clip="${w.clip}" aria-label="播放${w.word}"`)}</div>
+    <div class="wordMeaning">${w.roman}　·　${w.meaning}</div>
+    <div class="wordExample"><b lang="ja">${w.example}</b><br>${w.translation}</div></div>
+    <div class="actions">${button(manual?"dictionary":"backToLevel",manual?"返回手册":"返回关卡","secondary",`data-id="${Math.floor(i/6)}"`)}
+    ${pos<6?pick(pos+1,"下一个"+icon("right"),"primary"):manual?pick(0,"重新学习","primary"):button("play","开始挑战"+icon("right"),"primary")}</div>
+    <small class="credit">圈号为东京式重音参考　·　<a href="./audio-sources.html" target="_blank" rel="noopener">真人录音与来源</a></small>`,"wordStudy");
+}
+function dictionary(section){
+  show("manual",`<h2 id="heading">词汇手册</h2><div class="tabs">${["时间","生活","动词","表达"].map((t,j)=>button("dictionary",t,j===section?"on":"",`data-id="${j}"`)).join("")}</div>`+
+    Kyoto.stages.map((s,i)=>s.boss || Math.floor(i/6)!==section?"":button("wordCard",
+      `<span><b>${levelCode(i)}　${s.title}</b><small lang="ja">${s.pool.map(w=>w.word).join(" · ")}</small></span>${icon("right")}`,
+      "wordUnit",`data-id="0" data-unit="${i}" data-manual="1"`)).join(""));
 }
 function soundGrid(units){
   return `<div class="unitGrid">${units.map(({kana,roman})=>{
@@ -347,10 +371,10 @@ function question() {
     tick();
     return;
   }
-  $("#question").className = q.reverse ? "reverse" : "";
+  $("#question").className = q.vocab?"vocabQuestion":q.reverse?"reverse":"";
   const prompt=q.sound?button("listen",icon("speaker")+"重听","hear",`data-clip="${q.sound}"`):q.prompt;
   $("#question").innerHTML = `<div class="prompt" lang="ja">${prompt}</div>
-    <p id="hint" role="status">${q.sound?"听音，选择正确写法":"选择对应的"+q.target}</p>
+    <p id="hint" role="status">${q.hint || (q.sound?"听音，选择正确写法":"选择对应的"+q.target)}</p>
     <div class="options">${q.options.map((o,j)=>button("answer",`<small>${j+1}</small>${o}`,"",`data-id="${j}" lang="ja"`)).join("")}</div>`;
   run.start = performance.now();
   tick();
@@ -433,9 +457,10 @@ function finish() {
   clearRun();
   refresh();
   if (s!==stages[i] || i>records().length) { closePanel(); return toast("存档已在其他页面更改"); }
-  const locked=!Kana.unlocked(save,1);
+  const dest=world+1;
+  const locked=!Kana.unlocked(save,dest);
   const {earned,achieved,gain,repeat} = Kana.finish(save,i,end,errors,world);
-  const unlocked=locked && Kana.unlocked(save,1);
+  const unlocked=locked && Kana.unlocked(save,dest);
   persist();
   const next = i<stages.length-1;
   show("result",heading(i, next?"关卡完成":names[world]+"通关！")+
@@ -445,7 +470,7 @@ function finish() {
     ${repeat?`<div>${icon("flag")}重复通关${money(repeat)}</div>`:""}</div>
     ${missed.size?`<p class="missed">再记一遍　${[...missed].join(s.boss?"<br>":"　")}</p>`:""}
     <div class="sum">${money(gain)} Coin</div>
-    ${unlocked?button("switch","世界二已解锁 · 前往夏日祭"+icon("right"),"unlocked",'data-id="1"'):""}
+    ${unlocked?button("switch",(dest===1?"世界二已解锁 · 前往夏日祭":"世界三已解锁 · 前往秋日京都")+icon("right"),"unlocked",`data-id="${dest}"`):""}
     <div class="actions">${button("play","再来一次","secondary")}${button(next?"continue":"close",next?"下一关":"回到地图","primary","data-focus")}</div>`);
 }
 function daily() {
@@ -463,16 +488,16 @@ function claim() {
 }
 function stats(s) {
   const gifts=Kana.souvenirs.filter(g=>Kana.owns(s,g.id)).length;
-  return `<div class="summary"><span>${icon("flag")}${s.records.length+s.summer.length} 关</span><span>${icon("star")}${total(s)} 星</span><span>${icon("coin")}${s.coins}</span></div>
+  return `<div class="summary"><span>${icon("flag")}${s.records.length+s.summer.length+s.autumn.length} 关</span><span>${icon("star")}${total(s)} 星</span><span>${icon("coin")}${s.coins}</span></div>
     <p>装扮 ${s.owned.length-gifts+1} / ${Kana.outfits.length}　·　纪念品 ${gifts} / ${Kana.souvenirs.length}</p>
-    ${s.floors.some(Boolean)?`<p>挑战最高层　五十音 ${s.floors[0]}　·　进阶假名 ${s.floors[1]}</p>`:""}`;
+    ${s.floors.some(Boolean)?`<p>挑战最高层<br>${names.map((n,w)=>n+" "+s.floors[w]).join(" · ")}</p>`:""}`;
 }
 function saves() {
   refresh();
   show("saves",`<h2 id="heading">游戏存档</h2>${stats(save)}
     <p>${memoryOnly?"浏览器存储不可用或存档异常，请及时导出进度。":"进度、购买和穿戴记录自动保存在本浏览器。"}</p>
     <div class="actions">${button("import",icon("upload")+"导入存档","secondary")}${button("export",icon("download")+"导出存档","primary")}</div>
-    <small>日语之旅 · v0.6.2</small>`);
+    <small>日语之旅 · v0.7.0</small>`);
 }
 function download() {
   refresh();
@@ -509,17 +534,19 @@ function exit() {
     const note=run.tower?"计时仍在继续。已获奖励保留，下次从第 1 层开始。":"计时仍在继续，本次进度不会保存。";
     panel.insertAdjacentHTML("beforeend",`<div class="exitBox"><strong>退出本次挑战？</strong><p>${note}</p><div class="actions">${button("leave","退出","secondary")}${button("resume","继续答题","primary")}</div></div>`);
     $(".exitBox .primary").focus();
-  } else if(panelKind==="storeDetail") Shop.actions.backStore();
+  } else if(panelKind==="manualCard")dictionary(Math.floor(Number($(".wordTabs button").dataset.unit)/6));
+  else if(panelKind==="storeDetail") Shop.actions.backStore();
   else if(panelKind==="review" || panelKind==="study") preview(selected);
   else closePanel();
 }
 const actions = {
+  dictionary,wordCard:(pos,el)=>vocabulary(Number(el.dataset.unit),pos,el.dataset.manual==="1"),
   tower:Tower.intro,climb:Tower.begin,
   ...Shop.actions,
   worlds,switch:travel,advancedBook,basicBook:()=>book(0),tile,submit,undo,
   study, backToLevel:()=>preview(selected), listen:(_,el)=>listen(el),
   level:preview, prev:()=>changePage(page-1), next:()=>changePage(page+1), page:changePage,
-  book:()=>world?advancedBook(page===0?0:page===1?1:2):book(page<2?0:1), tab:i=>{
+  book:()=>world===2?dictionary(page):world?advancedBook(page===0?0:page===1?1:2):book(page<2?0:1), tab:i=>{
     const back = panelKind==="review";
     book(i);
     if (back) panelKind="review";

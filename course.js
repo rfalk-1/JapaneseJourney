@@ -2,6 +2,7 @@
 
 const Kana = (() => {
   const festival = typeof Festival !== "undefined" ? Festival : require("./festival.js");
+  const kyoto = typeof Kyoto !== "undefined" ? Kyoto : require("./kyoto.js");
   const unlockStars = 36;
   const rows = [
     ["あいうえお", "アイウエオ", "a i u e o"],
@@ -85,6 +86,7 @@ const Kana = (() => {
     });
   }
   function questions(stage) {
+    if (stage.vocab) return kyoto.questions(stage,shuffle);
     if (stage.advanced) return festival.questions(stage,shuffle);
     if (stage.boss) return challenge(stage);
     const {k, cards, pool, review} = stage;
@@ -116,21 +118,26 @@ const Kana = (() => {
     ["fish","金鱼",200,1,"金魚","きんぎょ","kingyo","金魚が泳いでいる。","金鱼在游泳。"],
     ["drum","太鼓",250,1,"太鼓","たいこ","taiko","太鼓の音が聞こえる。","能听见太鼓的声音。"],
     ["robe","浴衣",250,1,"浴衣","ゆかた","yukata","浴衣を着て出かける。","穿着浴衣出门。"],
-    ["fireworks","烟花",300,1,"花火","はなび","hanabi","夜空に花火が上がる。","烟花升上夜空。"]
+    ["fireworks","烟花",300,1,"花火","はなび","hanabi","夜空に花火が上がる。","烟花升上夜空。"],
+    ["leaf","秋叶",200,2,"秋","あき","aki","京都の秋は美しい。","京都的秋天很美。"],
+    ["fan","折扇",250,2,"扇子","せんす","sensu","扇子を広げる。","展开折扇。"],
+    ["hills","山景",250,2,"山","やま","yama","山が赤く染まる。","群山染上红色。"],
+    ["temple","古寺",300,2,"寺","てら","tera","古い寺を訪ねる。","探访古寺。"]
   ].map(([id,name,price,world,word,kana,roman,example,translation])=>
     ({id,name,price,world,word,kana,roman,example,translation}));
   const goods = [...outfits,...souvenirs];
-  const fresh = () => ({game:"KanaTrip", version:7, coins:0, lastDay:null, days:0, records:[],summer:[],world:0,
-    owned:[],outfit:"scarf",floors:[0,0]});
+  const courses=[stages,festival.stages,kyoto.stages];
+  const fresh = () => ({game:"KanaTrip", version:8, coins:0, lastDay:null, days:0, records:[],summer:[],autumn:[],world:0,
+    owned:[],outfit:"scarf",floors:[0,0,0]});
   // Version 1 used a different challenge format. Only later times are comparable.
   const fastest = r => {
     const times = [r.best,r.previousBest,r.bestBeforeExtension].filter(t=>t!=null);
     return times.length ? Math.min(...times) : null;
   };
-  const worldRecords = (save,w) => w===0 ? save.records : save.summer;
+  const worldRecords = (save,w) => [save.records,save.summer,save.autumn][w];
   const starsIn = (save,w) => worldRecords(save,w).reduce((n,r) => n + r.stars.filter(Boolean).length, 0);
-  const total = save => starsIn(save,0)+starsIn(save,1);
-  const unlocked = (save,w) => w===0 || (w===1 && starsIn(save,0)>=unlockStars);
+  const total = save => courses.reduce((sum,_,w)=>sum+starsIn(save,w),0);
+  const unlocked = (save,w) => w===0 || ((w===1 || w===2) && starsIn(save,w-1)>=unlockStars);
   // Cleared floors form a continuous prefix, so a best score doubles as the reward ledger.
   const towerTotal = n => 5*n + 5*Math.floor(n/5);
   const floorPrize = n => towerTotal(n)-towerTotal(n-1);
@@ -167,7 +174,7 @@ const Kana = (() => {
   }
   function finish(save,index,ms,errors,w=0) {
     const records = worldRecords(save,w);
-    const stage = (w===0 ? stages : festival.stages)[index];
+    const stage = courses[w]?.[index];
     if (!unlocked(save,w) || !stage || index > records.length) throw Error("关卡尚未解锁");
     const record = records[index] ??= {stars:[false,false,false], best:ms, clears:0};
     const achieved = [true, ms <= stage.limit * 1000, errors === 0];
@@ -184,7 +191,7 @@ const Kana = (() => {
     const valid = v => Number.isSafeInteger(v) && v >= 0 && v <= 1e12;
     const dateOK = v => typeof v === "string" && /^\d{4}-\d\d-\d\d$/.test(v) &&
       Number.isFinite(Date.parse(v)) && new Date(v).toISOString().slice(0,10) === v;
-    if (!s || s.game !== "KanaTrip" || ![1,2,3,4,5,6,7].includes(s.version) || !valid(s.coins) || !valid(s.days) ||
+    if (!s || s.game !== "KanaTrip" || ![1,2,3,4,5,6,7,8].includes(s.version) || !valid(s.coins) || !valid(s.days) ||
         (s.days ? !dateOK(s.lastDay) : s.lastDay !== null) ||
         !Array.isArray(s.records) || s.records.length > stages.length) throw Error("存档格式不兼容");
     let coins = s.days * rewards.daily;
@@ -223,35 +230,44 @@ const Kana = (() => {
       return record;
     });
     const world = s.version>=4 ? s.world : 0;
-    const advanced = s.version>=4 ? s.summer : [];
-    if (![0,1].includes(world) || !Array.isArray(advanced) || advanced.length>festival.stages.length ||
-        ((world===1 || advanced.length) && !unlocked({records},1))) throw Error("世界进度无效");
-    const summer = advanced.map((r,i)=>{
-      if (!r || !Array.isArray(r.stars) || r.stars.length!==3 || !r.stars[0] ||
-          !r.stars.every(v=>typeof v==="boolean") || !valid(r.best) || !valid(r.clears) || !r.clears ||
-          r.stars[1] !== (r.best<=festival.stages[i].limit*1000)) throw Error("进阶记录无效");
-      coins += r.stars.filter(Boolean).length * rewards.star + (r.clears-1)*rewards.repeat;
-      return {stars:r.stars.slice(),best:r.best,clears:r.clears};
-    });
+    if (![0,1,2].includes(world) || (world===2 && s.version<8)) throw Error("世界进度无效");
+    const progress={records};
+    function loadWorld(list,w){
+      if (!Array.isArray(list) || list.length>courses[w].length ||
+          ((world===w || list.length) && !unlocked(progress,w))) throw Error("世界进度无效");
+      return list.map((r,i)=>{
+        if (!r || !Array.isArray(r.stars) || r.stars.length!==3 || !r.stars[0] ||
+            !r.stars.every(v=>typeof v==="boolean") || !valid(r.best) || !valid(r.clears) || !r.clears ||
+            r.stars[1] !== (r.best<=courses[w][i].limit*1000)) throw Error("关卡记录无效");
+        coins += r.stars.filter(Boolean).length * rewards.star + (r.clears-1)*rewards.repeat;
+        return {stars:r.stars.slice(),best:r.best,clears:r.clears};
+      });
+    }
+    progress.summer=loadWorld(s.version>=4?s.summer:[],1);
+    progress.autumn=loadWorld(s.version>=8?s.autumn:[],2);
     const floors=s.version>=7 ? s.floors : [0,0];
-    if (!Array.isArray(floors) || floors.length!==2 || !valid(floors[0]) || !valid(floors[1]) ||
-        (floors[1] && !unlocked({records},1))) throw Error("挑战记录无效");
-    coins+=towerTotal(floors[0])+towerTotal(floors[1]);
+    if (!Array.isArray(floors) || floors.length!==(s.version>=8?3:2)) throw Error("挑战记录无效");
+    const savedFloors=courses.map((_,w)=>{
+      const n=w===2 && s.version<8?0:floors[w];
+      if(!valid(n) || (n && !unlocked(progress,w)))throw Error("挑战记录无效");
+      coins+=towerTotal(n);
+      return n;
+    });
     const owned = s.version>=6 ? s.owned : [];
     const outfit = s.version>=6 ? s.outfit : "scarf";
     if (!Array.isArray(owned) || owned.length>=goods.length || new Set(owned).size!==owned.length ||
         !outfits.some(g=>g.id===outfit) || !owns({owned},outfit)) throw Error("装扮记录无效");
     for (const id of owned) {
       const item=goods.find(g=>g.id===id);
-      if (!item?.price || !unlocked({records},item.world??0)) throw Error("购买记录无效");
+      if (!item?.price || !unlocked(progress,item.world??0)) throw Error("购买记录无效");
       coins-=item.price;
     }
     if (coins !== s.coins) throw Error("Coin 与收支记录不符");
-    return {...fresh(),coins,days:s.days,lastDay:s.lastDay,records,summer,world,owned:owned.slice(),outfit,floors:floors.slice()};
+    return {...fresh(),coins,days:s.days,lastDay:s.lastDay,...progress,world,owned:owned.slice(),outfit,floors:savedFloors};
   }
   return {rows, stages, scripts, questions, rewards, fresh, total, day, checkin, finish, validate, fastest,
     unlocked,unlockStars,worldRecords,starsIn,outfits,souvenirs,goods,owns,buy,equip,
-    climb,floorPrize,alternatives,shuffle};
+    climb,floorPrize,alternatives,shuffle,courses};
 })();
 if (typeof module !== "undefined") module.exports = Kana;
 
