@@ -1,7 +1,0 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 500 700" preserveAspectRatio="none" fill="none" stroke-linecap="round">
-<defs><path id="road" d="M80 504C140 504 168 532 240 532S340 497 410 497C482 497 481 329 410 329S320 350 250 350S156 308 85 308"/></defs>
-<use href="#road" stroke="#c4a65a" stroke-width="33"/>
-<use href="#road" stroke="#fff4c3" stroke-width="30"/>
-<use href="#road" stroke="#f4cb83" stroke-width="26"/>
-<use href="#road" stroke="#fff4c3" stroke-width="4" stroke-dasharray="5 13"/>
-</svg>
