@@ -12,12 +12,12 @@ const Coast=(()=>{
     const pool=words.split(" ").map((word,i)=>({v:verbs.get(word),form:Array.isArray(form)?form[i]:form}));
     stages.push({title,pattern,rule,pool,mode});
   }
-  unit("认识三类动词","从词典形看动词类别","动词原形也叫词典形，末尾假名都在う段。先找出三类动词，如来る、する、勉強する。其余动词中，い段或え段＋る 通常归二类（一段），其他归一类（五段）。","書く 食べる 来る 飲む 見る する","group");
-  unit("一类动词 · 五段","う・く・ぐ・す・つ・ぬ・ぶ・む・る","这九个假名都在う段。前八个作词尾时，一定是五段动词。排除三类后，「る」前是あ段、う段或お段的也归五段，如分かる、作る、守る。","買う 泳ぐ 話す 待つ 死ぬ 遊ぶ","tail");
-  unit("二类动词 · 一段","い段或え段 ＋ る","「る」前是い段或え段的动词，多数归二类。二类中，い段＋る 叫上一段，え段＋る 叫下一段。两者的变形方法相同。","起きる 信じる 生きる 出る 寝る 助ける","vowel");
-  unit("容易误判的「る」","同读「きる」，类别也会不同","切る（きる，切断）是一类，着る（きる，穿）是二类。只看读音有时分不出类别。把帰る、入る、走る、知る和词义一起记作五段动词。","帰る 出る 入る 見る 走る 知る","group");
-  unit("三类动词 · 不规则","カ变「来る」与サ变「する」","来る（くる，来）和する（做）各有自己的变形。勉強、参加等表示动作的名词可以接する，整个词按する变形。查词典时可留意「自サ」「他サ」等标记。","する 来る 勉強する 参加する 寝坊する 掃除する","irregular");
-  unit("分类练习","先认三类，再看词尾和前一拍","排除三类后，词尾不是「る」的归一类。「る」前是あ、う、お段的也归一类，是い、え段的通常归二类。遇到新词，记得查一下是否为五段例外。","分かる 忘れる 寝坊する 考える 作る 伝える","group");
+  unit("找出动词的词尾","词典形的最后一拍","动词原形也叫词典形，最后一个假名都在う段。这一关只看最后一拍。比如「書く・食べる」，按顺序就选「く・る」。","書く 食べる 来る 飲む 見る する","tail");
+  unit("一类动词 · 五段","先看词尾，再看「る」前一拍","以 う、く、ぐ、す、つ、ぬ、ぶ、む 结尾的一定是五段。排除来る和する等不规则动词后，「る」前是あ、う、お段的也归五段，如分かる（わかる）、作る（つくる）、守る（まもる）。","買う 泳ぐ 話す 待つ 死ぬ 遊ぶ","godan");
+  unit("二类动词 · 一段","い段或え段 ＋ る","「る」前是い段或え段的动词，多数归二类。本关的例词都属于二类。看「る」前一拍，い段叫上一段，え段叫下一段。两者的变形方法相同。","起きる 信じる 生きる 出る 寝る 助ける","ichidan");
+  unit("辨别五段例外","一类还是二类？","「る」前是い段或え段，也可能是五段。把帰る、入る、走る、知る记作一类。对照出る、見る，它们是二类。","帰る 出る 入る 見る 走る 知る","exceptions");
+  unit("三类动词 · 不规则","カ变「来る」与サ变「する」","来る（くる，来）是カ变，する（做）是サ变。勉強、参加等表示动作的名词可以接する，整个词跟着する一起变形。查词典时可留意「自サ」「他サ」等标记。","する 来る 勉強する 参加する 寝坊する 掃除する","irregular");
+  unit("三类动词综合辨析","认出类别，再按类别选词","先认出第三类，如来る、する、勉強する。其余词中，い段或え段＋る 通常归二类，记得排除帰る等五段例外。其他都归一类。","分かる 忘れる 寝坊する 考える 作る 伝える","group");
   unit("五段换到い段","う → い　く → き　ぐ → ぎ","跟不熟悉的人说话时常用礼貌形。五段动词的词尾换成同行的い段音，再加 ます。","買う 行く 泳ぐ 使う 聞く 歩く","form");
   unit("容易写错的词尾","す → し　つ → ち　ぬ → に","す 和 つ 分别换成 し 和 ち。ぬ 换成 に，然后统一接 ます。","話す 待つ 死ぬ 歌う 書く 思う","form");
   unit("五段的ぶ、む、る","ぶ → び　む → み　る → り","五段的 る 要换成 り，不能直接去掉。ぶ、む 分别换成 び、み。","遊ぶ 読む 帰る 叫ぶ 飲む 守る","form");
@@ -108,11 +108,15 @@ const Coast=(()=>{
     </ol>
     <p><b>记住五段例外</b>　切る（きる，切断）、帰る（かえる，回去）、走る（はしる，跑）都归一类。和切る同音的着る（きる，穿）归二类。</p>
   </details>`;
-  const first=s=>["group","tail","vowel","irregular"].includes(s.mode);
+  const first=s=>["tail","godan","ichidan","exceptions","irregular","group"].includes(s.mode);
   function example(s,line){
     const {v,form:n,zh,left}=line;
     const audio=v.clip?button("listen",icon("speaker"),"listen",`data-clip="${v.clip}" aria-label="播放词典形${v.word}"`):"";
     const base=`<section><b lang="ja">${v.word}</b>${audio}<span>${v.kana} · ${v.meaning}</span></section>`;
+    if(s.mode==="tail"){
+      return `<div class="grammarExample verbExample">${base}
+        <div><mark>词尾「${tail(v)}」</mark><small>${v.kana.slice(0,-1)} ＋ ${tail(v)}　·　最后一拍在う段</small></div></div>`;
+    }
     if(s.mode==="contrast"){
       return `<div class="grammarExample verbExample">${base}<div class="fourForms">
         ${labels.map((label,j)=>`<div><small>${label}</small><b lang="ja">${v.word==="来る"?"<ruby>来<rt>き</rt></ruby>":v.stem}<mark>${endings[j]}</mark></b></div>`).join("")}
@@ -126,6 +130,60 @@ const Coast=(()=>{
       ${left?`<p><strong lang="ja">${left}${polite(v,n)}${end}</strong><br>${line.reading}${reading(v,n)}${end}<br>${zh}</p>`:
       first(s)? "":`<span>${groupName(v)}　·　${labels[n]}</span>`}</div>`;
   }
+  // Each introductory lesson tests its own rule in two rounds. Keep the original
+  // word pools intact because learned() also validates existing review records.
+  function classificationQuestions(s,shuffle,bank){
+    function quiz(line,mode,prompt,hint,answer,others,correction,cue=""){
+      const choices=[...new Set(others)].filter(x=>x!==answer);
+      const options=shuffle([answer,...shuffle(choices).slice(0,3)]);
+      return {grammar:true,verb:true,mode,prompt,cue,hint,options,answer:options.indexOf(answer),correction,line};
+    }
+    const round=fn=>shuffle(s.pool).map(line=>fn(line,line.v));
+    const pick=(line,pool)=>ask(line,"pick",4,shuffle,pool);
+    if(s.mode==="tail"){
+      const single=round(line=>ask(line,"tail",4,shuffle));
+      const pairs=round((line,v)=>{
+        const other=shuffle(s.pool).find(l=>tail(l.v)!==tail(v)).v;
+        const a=tail(v),b=tail(other),prompt=v.word+"・"+other.word;
+        return quiz(line,"tailPair",prompt,"按顺序选出两个词尾",a+"・"+b,
+          [b+"・"+a,a+"・"+a,b+"・"+b],prompt+" → "+a+"・"+b);
+      });
+      return [...single,...pairs];
+    }
+    if(s.mode==="godan"){
+      const simple=round((line,v)=>quiz(line,"nonRu","一类 · 五段","选出词尾不是「る」的动词",v.word,
+        bank.filter(a=>tail(a)==="る").map(a=>a.word),v.word+" · 词尾「"+tail(v)+"」"));
+      const examples=["分かる","作る","守る"].map(word=>({v:verbs.get(word),form:0}));
+      const vowels=shuffle(examples).map(line=>ask(line,"vowel",4,shuffle));
+      const match=shuffle(examples).map(line=>quiz(line,"matchVowel",segment(line.v)+" ＋ る",
+        "选出符合这个词尾的五段动词",line.v.kana,examples.map(l=>l.v.kana),line.v.kana+" · "+reason(line.v)));
+      return [...simple,...vowels,...match];
+    }
+    if(s.mode==="ichidan"){
+      const vowels=round(line=>ask(line,"vowel",4,shuffle));
+      const match=round((line,v)=>quiz(line,"ichidanType",segment(v)==="い段"?"い段 ＋ る（上一段）":"え段 ＋ る（下一段）",
+        "选出对应的一段动词",v.kana,s.pool.filter(l=>segment(l.v)!==segment(v)).map(l=>l.v.kana),
+        v.kana+" · "+reason(v)));
+      return [...vowels,...match];
+    }
+    if(s.mode==="exceptions"){
+      const compare=bank.filter(v=>v.g!==2 && tail(v)==="る" && ["い段","え段"].includes(segment(v)));
+      return [...round((line,v)=>quiz(line,"compare",v.word,"这个动词是一类还是二类？",
+        groupName(v),groups.slice(0,2),v.word+" · "+groupName(v),v.kana+" · "+v.meaning)),
+        ...round(line=>pick(line,compare))];
+    }
+    if(s.mode==="irregular"){
+      const types=round((line,v)=>quiz(line,"irregularType",v.word,"这个动词属于哪种不规则变化？",
+        v.word==="来る"?"カ变":"サ变",["カ变","サ变"],reason(v),v.kana+" · "+v.meaning));
+      return [...types,...round(line=>pick(line,bank))];
+    }
+    // Revisit a regular godan, an exception, two ichidan and both irregular patterns.
+    const sample=stage=>shuffle(stages[stage].pool)[0];
+    const review=[sample(1),shuffle(stages[3].pool).find(l=>l.v.g===0),
+      ...shuffle(stages[2].pool).slice(0,2),stages[4].pool.find(l=>l.v.word==="来る"),
+      shuffle(stages[4].pool).find(l=>l.v.word!=="来る")];
+    return [...round(line=>ask(line,"group",3,shuffle)),...shuffle(review).map(line=>pick(line,bank))];
+  }
   function ask(line,mode,size,shuffle,bank=all,known=4){
     const {v,form:n}=line;
     const target=polite(v,n);
@@ -134,8 +192,6 @@ const Coast=(()=>{
       answer=groupName(v);others=groups;hint="这个动词属于哪一类？";
     }else if(mode==="pick"){
       prompt=groupName(v);cue="";answer=v.word;others=bank.filter(a=>a.g!==v.g).map(a=>a.word);hint="选出属于这一类的动词";
-    }else if(mode==="word"){
-      prompt=v.meaning;cue="";answer=v.word;others=bank.map(a=>a.word);hint="选出对应的词典形";
     }else if(mode==="tail"){
       answer=tail(v);others=[..."うくぐすつぬぶむる"];hint="找出词典形的最后一拍";cue=v.meaning;
     }else if(mode==="vowel"){
@@ -164,7 +220,7 @@ const Coast=(()=>{
       others=[...new Set(choices)].slice(0,size-1);
     }
     const options=shuffle([answer,...shuffle(others.filter(a=>a!==answer)).slice(0,size-1)]);
-    const correction=mode==="word"?v.word+" · "+v.meaning:mode==="group"||mode==="pick"?v.word+" · "+groupName(v):
+    const correction=mode==="group"||mode==="pick"?v.word+" · "+groupName(v):
       mode==="tail"||mode==="vowel"?v.kana+" · "+answer:
       mode==="meaning"?target+" · "+answer:v.word+" → "+target+"（"+reading(v,n)+"）";
     return {grammar:true,verb:true,mode,prompt,cue,hint,options,answer:options.indexOf(answer),correction,line};
@@ -172,6 +228,7 @@ const Coast=(()=>{
   function questions(s,shuffle){
     const index=stages.indexOf(s);
     const bank=[...new Set(stages.slice(0,index+1).flatMap(stage=>stage.pool?.map(line=>line.v)||[]))];
+    if(first(s))return classificationQuestions(s,shuffle,bank);
     const known=Math.max(1,Math.min(4,index-11));
     if(s.boss){
       const pool=stages.slice(0,index).filter(g=>!g.boss);
@@ -183,12 +240,11 @@ const Coast=(()=>{
         let mode=i%3===1?"kana":"contrast";
         if(first(g))mode="pick";
         else if(g.mode==="scene")mode="scene";
-        else if(g.mode==="reverse"||(index===11 && i%3===0))mode="reverse";
+        else if(g.mode==="reverse")mode="reverse";
         return ask(line,mode,6,shuffle,bank,known);
       }));
     }
     const modes={
-      group:["group","pick"],irregular:["word","pick"],tail:["tail","pick"],vowel:["vowel","pick"],
       form:["form","kana"],contrast:["contrast","meaning"],reverse:["reverse","contrast"],scene:["scene","contrast"]
     }[s.mode];
     return modes.flatMap(mode=>shuffle(s.pool).map(line=>ask(line,mode,4,shuffle,bank,known)));
