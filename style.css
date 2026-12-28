@@ -558,6 +558,27 @@ h2 .crown{width:1.16em;height:1.16em;vertical-align:-.14em}
 .autumn #towerGate{background:#fff4cd;box-shadow:0 4px #c57044,0 7px 16px #52342640}
 .autumn #towerGate:hover{background:#ffe8b1}
 .destination.w2{background-position:center 34%}
+.reviewEntry{display:flex;gap:7px;width:100%;padding:12px 14px;background:#e2f3eb;color:#146952;border-radius:14px;margin-top:16px;font-size:16px}
+.reviewEntry:hover:not(:disabled){background:#cfebdc}
+.reviewEntry:disabled{color:#667487;background:#efeee3}
+.reviewEntry span{margin-left:auto;font-size:13px;display:flex;align-items:center}
+.reviewEntry .right,.reviewEntry .lock{width:16px}
+.reviewGoal{margin-top:18px;padding:14px;border-radius:15px;background:#e2f3eb;color:#146952;font-weight:bold}
+.reviewGoal b{font-size:24px}
+.reviewIntro .sum,.reviewEnd .sum{font-size:clamp(16px,4.6vw,20px)}
+.reviewPlay .timeBar div{transition:transform .04s linear}
+.reviewPlay .stats{margin:16px 0 10px}
+.reviewFeedback .primary{margin-top:16px}
+.reviewFeedback p{font-weight:600}
+.reviewFeedback small{font-weight:700;color:#14725c}
+.reviewFeedback .pronunciation span{color:#983c18}
+.reviewPlay.play #question.assembly .prompt{font-size:clamp(28px,7vw,42px)}
+@media(max-width:420px),(max-height:650px){
+ .reviewPlay .stats{margin:10px 0}
+ .reviewFeedback .wordPaper>strong{font-size:30px}
+ .reviewFeedback p{font-size:13px;margin:9px 0}
+ .reviewEntry{padding:10px;font-size:14px}
+}
 .wordStudy,.manual{width:min(480px,94vw);padding:24px}
 .wordStudy h2{font-size:22px}
 .wordTabs{display:flex;gap:6px;justify-content:space-between;margin:16px 0}
@@ -568,7 +589,7 @@ h2 .crown{width:1.16em;height:1.16em;vertical-align:-.14em}
 .wordMeaning{margin-top:6px;color:#7d4229;font-weight:650;font-size:18px}
 .pronunciation{display:flex;justify-content:center;align-items:center;gap:8px;font-size:20px}
 .pitchLink,.verbLink{border-radius:18px;background:#ffe2b7;color:#913a16;font-size:14px;padding:5px 10px}
-.pitchLink{font-size:16px;min-height:34px}
+.pitchLink{font-size:18px;width:34px;height:34px;padding:0}
 .verbLink{gap:4px;margin-top:8px}
 .verbLink svg{width:14px}
 .pitchLink:hover,.verbLink:hover{background:#ffd292}
@@ -586,6 +607,7 @@ h2 .crown{width:1.16em;height:1.16em;vertical-align:-.14em}
 .pitchRow{display:flex;align-items:center;justify-content:space-between;border-top:1px dashed #deceab;padding:7px 15px;gap:6px}
 .pitchRow div{white-space:nowrap;font-size:15px;font-weight:bold}
 .pitchRow strong{color:var(--ink);font-size:19px}
+.pitchRow span{display:block;color:#475e73;font-size:13px;font-weight:500;margin-top:2px}
 @media(max-width:450px),(max-height:680px){
  .guide{padding:16px 13px;font-size:14px}
  .guide h2{font-size:19px}
@@ -598,6 +620,7 @@ h2 .crown{width:1.16em;height:1.16em;vertical-align:-.14em}
  .pitchRow{padding:4px 9px}
  .pitchRow .pitchGraph{height:46px;width:auto}
  .pitchRow div{font-size:13px}
+ .pitchRow span{font-size:12px}
  .pitchRow strong{font-size:16px}
  .verbLink,.verbTip{font-size:12px}
 }

@@ -110,11 +110,12 @@ function show(kind,html,cls="") {
 const checked = () => save.lastDay && save.lastDay >= day();
 function toolbar() {
   const bookName=["五十音图","进阶音图","词汇手册"][world];
+  const dailyName=save.autumn.length?"每日任务":checked()?"已签到":"每日签到";
   $("#tools").innerHTML = button("shop",icon("coin")+save.coins.toLocaleString()+icon("bag"),"balance",
     `title="旅行商店" aria-label="旅行商店，余额 ${save.coins} Coin"`)+"<i></i>" +
     button("worlds",icon("worlds")+"<span>世界</span>","","aria-label='切换世界'")+
     button("book",icon("book")+"<span>"+bookName+"</span>","",`aria-label="${bookName}"`)+
-    button("daily",icon("calendar")+"<span>"+(checked()?"已签到":"每日签到")+"</span>",checked()?"":"dot","aria-label='每日签到'")+
+    button("daily",icon("calendar")+"<span>"+dailyName+"</span>",checked() && (!save.autumn.length || Review.done())?"":"dot",`aria-label="${dailyName}"`)+
     button("save",icon("save")+"<span>存档</span>",memoryOnly?"dot":"","aria-label='存档'");
 }
 function worlds() {
@@ -246,7 +247,7 @@ function vocabulary(i,pos,manual){
     `<div class="wordTabs">${s.pool.map((_,j)=>pick(j,j+1,j===pos?"chosen":"")).join("")}</div>
     <div class="wordPaper">${art}<strong lang="ja">${w.word}</strong>
     <div class="pronunciation"><b lang="ja">${w.kana}</b>
-    ${button("guide",pitchMark(w.pitch)+"型","pitchLink",`data-id="0" aria-label="查看 ${w.pitch} 型音调说明"`)}
+    ${button("guide",pitchMark(w.pitch),"pitchLink",`data-id="0" aria-label="查看 ${w.pitch} 型音调说明"`)}
     ${button("listen",icon("speaker"),"listen",`data-clip="${w.clip}" aria-label="播放${w.word}"`)}</div>
     <div class="wordMeaning">${w.roman}　·　${w.meaning}</div>
     ${w.group?button("guide",w.group+"动词　词典形"+icon("right"),"verbLink",'data-id="2"'):""}
@@ -281,11 +282,13 @@ function pitchLesson(w){
     <small>图中高低为东京式示意，真人录音可能有口音差异。</small>`;
 }
 function pitchExamples(){
-  const examples=["水","夢","窓","卵"].map(word=>Kyoto.all.find(w=>w.word===word));
-  return `<p>单独读「水」和「夢」都是低→高。接助词「が」时，平板型保持高，尾高型降下来。</p>
-    ${examples.map(w=>`<div class="pitchRow"><div>${pitchMark(w.pitch)} ${Kyoto.accent(w).type}<br><strong lang="ja">${w.word}</strong></div>
-      ${pitchGraph(w,true)}</div>`).join("")}
-    <small>① 从高开始，其余多拍词通常先低后高。一次下降后，同一音调短语内通常保持低音。</small>`;
+  const examples=[["水","无降点，が 也高"],["夢","末拍后降，が 低"],["窓","首拍高，随后降"],["卵","词中降，末拍低"]];
+  return `<p>看降点的位置就能分辨音型。试着在词后加上助词「が」，红点高，绿点低。</p>
+    ${examples.map(([word,rule])=>{
+      const w=Kyoto.all.find(w=>w.word===word);
+      return `<div class="pitchRow"><div>${pitchMark(w.pitch)} ${Kyoto.accent(w).type}　<strong lang="ja">${w.word}</strong><span>${rule}</span></div>
+      ${pitchGraph(w,true)}</div>`}).join("")}
+    <small>「水」和「夢」单读都是低→高，接上「が」就能听出区别。① 从高开始，其他多拍词通常先低后高。</small>`;
 }
 function verbLesson(w){
   return `<p>词典里查到的基本形式叫<b>词典形</b>。先记读音和意思，再看礼貌的「ます」形。</p>
@@ -311,7 +314,7 @@ function backToCard(){
   vocabulary(i,pos,manual);
 }
 function dictionary(section){
-  show("manual",`<h2 id="heading">词汇手册</h2><div class="tabs">${["时间","生活","动词","表达"].map((t,j)=>button("dictionary",t,j===section?"on":"",`data-id="${j}"`)).join("")}</div>`+
+  show("manual",`<h2 id="heading">词汇手册</h2>${Review.entry()}<div class="tabs">${["时间","生活","动词","表达"].map((t,j)=>button("dictionary",t,j===section?"on":"",`data-id="${j}"`)).join("")}</div>`+
     Kyoto.stages.map((s,i)=>s.boss || Math.floor(i/6)!==section?"":button("wordCard",
       `<span><b>${levelCode(i)}　${s.title}</b><small lang="ja">${s.pool.map(w=>w.word).join(" · ")}</small></span>${icon("right")}`,
       "wordUnit",`data-id="0" data-unit="${i}" data-manual="1"`)).join(""));
@@ -402,6 +405,7 @@ function start(i) {
 function tick() {
   if (!run || run.busy) return;
   if (run.tower) return Tower.clock();
+  if (run.review) return Review.clock();
   const ms = run.elapsed + performance.now()-run.start;
   const remaining = Math.max(0,run.s.limit-ms/1000);
   const ratio = remaining/run.s.limit;
@@ -415,7 +419,8 @@ function question() {
   stopVoice();
   const {index,items,errors} = run, q = items[index];
   run.busy = false;
-  if (!run.tower) {
+  if (run.review) Review.progress();
+  else if (!run.tower) {
     $("#counter").textContent = (index+1)+" / "+items.length;
     $(".bar div").style.width = (100*index/items.length)+"%";
     $("#faults").textContent = "错误 "+errors;
@@ -466,6 +471,7 @@ function submit(){
   if(!q.build || run.picks.length!==q.correct.length)return;
   const correct=run.picks.map(i=>q.tiles[i]).join("")===q.correct;
   if(run.tower)return Tower.resolve(correct);
+  if(run.review)return Review.resolve(correct,run.picks.map(i=>q.tiles[i]).join(""));
   if(!correct){
     run.errors++;
     run.missed.add(q.correction);
@@ -484,6 +490,7 @@ function answer(id) {
   if (run.items[run.index].build) return tile(id);
   const q = run.items[run.index], el = $(".options").children[id];
   if (!el || el.disabled) return;
+  if(run.review)return Review.resolve(q.answer===id,q.options[id]);
   if (run.tower) {
     if (q.answer!==id) el.classList.add("wrong");
     return Tower.resolve(q.answer===id);
@@ -538,13 +545,14 @@ function daily() {
   refresh();
   show("daily",`<h2 id="heading">每日签到</h2><div class="gift">${icon("coin")}</div>
     <h3>+${rewards.daily} Coin</h3><p>累计签到 ${save.days} 天　·　每日零点更新</p>
-    ${button("claim",checked()?icon("yes")+"今日已签到":"领取奖励","primary",checked()?"disabled":"data-focus")}`);
+    ${button("claim",checked()?icon("yes")+"今日已签到":"领取奖励","primary",checked()?"disabled":"data-focus")}
+    ${Review.entry()}`);
 }
 function claim() {
   refresh();
   const amount = Kana.checkin(save);
   if (amount) persist();
-  closePanel();
+  if(save.autumn.length)daily();else closePanel();
   toast(amount?"签到成功　+"+amount+" Coin":"今日已签到");
 }
 function stats(s) {
@@ -558,7 +566,7 @@ function saves() {
   show("saves",`<h2 id="heading">游戏存档</h2>${stats(save)}
     <p>${memoryOnly?"浏览器存储不可用或存档异常，请及时导出进度。":"进度、购买和穿戴记录自动保存在本浏览器。"}</p>
     <div class="actions">${button("import",icon("upload")+"导入存档","secondary")}${button("export",icon("download")+"导出存档","primary")}</div>
-    <small>日语之旅 · v0.7.1</small>`);
+    <small>日语之旅 · v0.8.0</small>`);
 }
 function download() {
   refresh();
@@ -592,7 +600,8 @@ function replace() {
 function exit() {
   if (panelKind==="play") {
     if ($(".exitBox")) { $(".exitBox").remove(); return; }
-    const note=run.tower?"计时仍在继续。已获奖励保留，下次从第 1 层开始。":"计时仍在继续，本次进度不会保存。";
+    const note=run.review?(run.waiting?"":"计时仍在继续。")+"错词会保留，下次重新开始。":
+      run.tower?"计时仍在继续。已获奖励保留，下次从第 1 层开始。":"计时仍在继续，本次进度不会保存。";
     panel.insertAdjacentHTML("beforeend",`<div class="exitBox"><strong>退出本次挑战？</strong><p>${note}</p><div class="actions">${button("leave","退出","secondary")}${button("resume","继续答题","primary")}</div></div>`);
     $(".exitBox .primary").focus();
   } else if(panelKind==="guide")backToCard();
@@ -602,6 +611,7 @@ function exit() {
   else closePanel();
 }
 const actions = {
+  reviewIntro:Review.intro,reviewStart:Review.start,reviewNext:Review.next,
   guide,backToCard,
   dictionary,wordCard:(pos,el)=>vocabulary(Number(el.dataset.unit),pos,el.dataset.manual==="1"),
   tower:Tower.intro,climb:Tower.begin,
@@ -631,7 +641,7 @@ panel.addEventListener("click",event=>{
 });
 document.addEventListener("keydown",event=>{
   if (event.repeat || event.ctrlKey || event.altKey || event.metaKey) return;
-  if (run && !$(".exitBox")) {
+  if (run && !run.busy && !$(".exitBox")) {
     if (/^[1-9]$/.test(event.key)) answer(Number(event.key)-1);
     if (run.items[run.index]?.build && ["Backspace","Enter"].includes(event.key)){
       event.preventDefault();

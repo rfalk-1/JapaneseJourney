@@ -103,7 +103,7 @@ const Kana = (() => {
         target:dir ? stage.script : "罗马音"};
     });
   }
-  const rewards = {star:30, repeat:5, daily:20};
+  const rewards = {star:30, repeat:5, daily:20, review:50};
   // Permanent IDs and prices also determine the balance of exported saves.
   const outfits = [
     ["scarf","旅行红巾",0,"#ffebce"],["sailor","海风水手",300,"#ddf1fc"],
@@ -127,7 +127,8 @@ const Kana = (() => {
     ({id,name,price,world,word,kana,roman,example,translation}));
   const goods = [...outfits,...souvenirs];
   const courses=[stages,festival.stages,kyoto.stages];
-  const fresh = () => ({game:"KanaTrip", version:8, coins:0, lastDay:null, days:0, records:[],summer:[],autumn:[],world:0,
+  const emptyReview=()=>({last:null,days:0,words:{}});
+  const fresh = () => ({game:"KanaTrip", version:9, coins:0, lastDay:null, days:0, records:[],summer:[],autumn:[],world:0,review:emptyReview(),
     owned:[],outfit:"scarf",floors:[0,0,0]});
   // Version 1 used a different challenge format. Only later times are comparable.
   const fastest = r => {
@@ -172,6 +173,47 @@ const Kana = (() => {
     save.coins += rewards.daily;
     return rewards.daily;
   }
+  // Step zero keeps a missed word in the priority queue until a later day's success.
+  const intervals=[1,1,3,7,14,30];
+  const learned=save=>kyoto.stages.slice(0,save.autumn.length).filter(s=>!s.boss).flatMap(s=>s.pool);
+  const dueIn=(r,today)=>intervals[r.step]-(Date.parse(today)-Date.parse(r.date))/86400000;
+  function reviewDeck(save,today=day()){
+    const pool=learned(save);
+    const rank=w=>{
+      const r=save.review.words[w.word];
+      if(!r)return 2;
+      if(!r.step)return 0;
+      return dueIn(r,today)<=0?1:3;
+    };
+    // Randomize ties. Prefer the latest lessons when drawing fresh words.
+    const order=new Map(pool.map((w,i)=>[w,Math.floor(i/7)]));
+    const deck=shuffle(pool).sort((a,b)=>{
+      const d=rank(a)-rank(b);
+      if(d)return d;
+      if(rank(a)===2)return order.get(b)-order.get(a);
+      return dueIn(save.review.words[a.word],today)-dueIn(save.review.words[b.word],today);
+    });
+    return shuffle(deck.slice(0,20));
+  }
+  function missReview(save,word,today=day()){
+    save.review.words[word]={date:today,step:0};
+  }
+  function completeReview(save,deck,missed,today=day()){
+    const bank=new Set(learned(save));
+    if(!deck.length || deck.some(w=>!bank.has(w)))return 0;
+    const review=save.review;
+    for(const {word} of deck){
+      if(missed.has(word)){missReview(save,word,today);continue;}
+      const r=review.words[word];
+      if(!r || dueIn(r,today)<=0)
+        review.words[word]={date:today,step:Math.min((r?.step||0)+1,intervals.length-1)};
+    }
+    if(review.last && review.last>=today)return 0;
+    review.last=today;
+    review.days++;
+    save.coins+=rewards.review;
+    return rewards.review;
+  }
   function finish(save,index,ms,errors,w=0) {
     const records = worldRecords(save,w);
     const stage = courses[w]?.[index];
@@ -191,7 +233,7 @@ const Kana = (() => {
     const valid = v => Number.isSafeInteger(v) && v >= 0 && v <= 1e12;
     const dateOK = v => typeof v === "string" && /^\d{4}-\d\d-\d\d$/.test(v) &&
       Number.isFinite(Date.parse(v)) && new Date(v).toISOString().slice(0,10) === v;
-    if (!s || s.game !== "KanaTrip" || ![1,2,3,4,5,6,7,8].includes(s.version) || !valid(s.coins) || !valid(s.days) ||
+    if (!s || s.game !== "KanaTrip" || ![1,2,3,4,5,6,7,8,9].includes(s.version) || !valid(s.coins) || !valid(s.days) ||
         (s.days ? !dateOK(s.lastDay) : s.lastDay !== null) ||
         !Array.isArray(s.records) || s.records.length > stages.length) throw Error("存档格式不兼容");
     let coins = s.days * rewards.daily;
@@ -245,6 +287,20 @@ const Kana = (() => {
     }
     progress.summer=loadWorld(s.version>=4?s.summer:[],1);
     progress.autumn=loadWorld(s.version>=8?s.autumn:[],2);
+    const review=emptyReview();
+    if(s.version>=9){
+      const r=s.review, bank=new Set(learned(progress).map(w=>w.word));
+      if(!r || !valid(r.days) || (r.days?(!dateOK(r.last)||!bank.size):r.last!==null) ||
+        !r.words || typeof r.words!=="object" || Array.isArray(r.words))throw Error("背词记录无效");
+      for(const [word,item] of Object.entries(r.words)){
+        if(!bank.has(word) || !item || !dateOK(item.date) || !valid(item.step) || item.step>=intervals.length)
+          throw Error("词汇进度无效");
+        review.words[word]={date:item.date,step:item.step};
+      }
+      review.days=r.days;
+      review.last=r.last;
+      coins+=review.days*rewards.review;
+    }
     const floors=s.version>=7 ? s.floors : [0,0];
     if (!Array.isArray(floors) || floors.length!==(s.version>=8?3:2)) throw Error("挑战记录无效");
     const savedFloors=courses.map((_,w)=>{
@@ -263,11 +319,11 @@ const Kana = (() => {
       coins-=item.price;
     }
     if (coins !== s.coins) throw Error("Coin 与收支记录不符");
-    return {...fresh(),coins,days:s.days,lastDay:s.lastDay,...progress,world,owned:owned.slice(),outfit,floors:savedFloors};
+    return {...fresh(),coins,days:s.days,lastDay:s.lastDay,...progress,review,world,owned:owned.slice(),outfit,floors:savedFloors};
   }
   return {rows, stages, scripts, questions, rewards, fresh, total, day, checkin, finish, validate, fastest,
     unlocked,unlockStars,worldRecords,starsIn,outfits,souvenirs,goods,owns,buy,equip,
-    climb,floorPrize,alternatives,shuffle,courses};
+    climb,floorPrize,alternatives,shuffle,courses,learned,reviewDeck,missReview,completeReview};
 })();
 if (typeof module !== "undefined") module.exports = Kana;
 

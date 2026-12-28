@@ -282,6 +282,6 @@ const Kyoto = (() => {
     const words=tier>=9?pool.filter(w=>w.kana.length>=4):pool;
     return words.slice(0,9).map((w,i)=>ask(w,modes[i%modes.length],tier>=5?6:4,pool,shuffle));
   }
-  return {stages,pages,all,questions,challenge,drawings,illustration,accent};
+  return {stages,pages,all,questions,challenge,drawings,illustration,accent,ask};
 })();
 if(typeof module!=="undefined")module.exports=Kyoto;
