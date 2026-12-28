@@ -96,7 +96,7 @@ function verbLesson(w){
       <strong lang="ja">${w.word} → ${w.polite}</strong>
       <span lang="ja">${w.kana} → ${w.politeKana}</span></div>
     ${Coast.classification}
-    <p>变成礼貌形时，五段把词尾换到同行的い段再加 ます，一段去掉 る 再加 ます。三类单独记，する → します，来る → 来ます（きます）。</p>`;
+    <p><b>ます形</b>是动词的礼貌形。五段把词尾换到同行的い段再加 ます，一段去掉 る 再加 ます。三类单独记，する → します，来る → 来ます（きます）。</p>`;
 }
 function guide(tab){
   const {w}=currentCard;
