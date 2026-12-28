@@ -47,6 +47,44 @@ p{font-size:14px;line-height:1.65;color:var(--quiet);margin:16px 0}
 .chart .kanaGrid:last-child{justify-content:space-between}
 .bookView p{font-size:13px;margin:10px auto 0}
 .range button{color:#c3452c;text-decoration:underline;text-underline-offset:3px}
+.stageRules{display:flex;justify-content:space-between;align-items:center;gap:6px;margin:16px 0 8px}
+.stageRules button{background:#e0f3ee;color:#106757;padding:9px 10px;font-size:14px;border-radius:13px;gap:5px}
+.stageRules .right{width:14px}
+.preview .goals{margin:8px 0 12px}
+.limits table{border-spacing:0;width:100%;margin:18px 0 12px;font-size:14px;font-variant-numeric:tabular-nums}
+.limits th,.limits td{padding:11px 4px;border-bottom:1px solid #ebe5d2}
+.limits thead th{background:#f2efdf;color:#546479}
+.limits th:first-child{text-align:left;padding-left:9px}
+.limits thead th:first-child{border-radius:12px 0 0 0}
+.limits thead th:last-child{border-radius:0 12px 0 0}
+.limits td.active{background:#e1f4eb;color:#0d6759;font-weight:700}
+.limits th.active{background:#14796c;color:white}
+.limits p{margin:10px auto;line-height:1.8}
+.stagePlay .stats>div:first-child{flex:1.45}
+.stagePlay .timeBar div{transition:none}
+.stagePlay #faults{display:flex;font-size:clamp(12px,3.4vw,15px)}
+.stagePlay .hear:disabled{opacity:.8}
+.stageFeedback p,.failed .incorrect{font-weight:650;margin:14px 0}
+.answerPaper{background:#e2f4ea;color:#106354;border:1px solid #c4e9d6;border-radius:18px;padding:18px 12px;overflow-wrap:anywhere}
+.answerPaper small{display:block;font-weight:650;margin-bottom:6px}
+.answerPaper strong{display:inline-block;font-size:clamp(20px,5vw,27px);line-height:1.45;vertical-align:middle}
+.answerPaper div{margin-top:10px;border-top:1px dashed #a0cdb9;padding-top:10px;line-height:1.7;color:var(--ink)}
+.answerPaper .listen{vertical-align:middle;margin-left:6px}
+.answerPaper .listen:not(.playing){background:white}
+.failed .hearts{margin-top:14px}
+@media(max-width:400px){
+  .limits{padding-inline:13px}
+  .limits table{font-size:12px}
+  .limits p{font-size:13px}
+  .limits th,.limits td{padding-inline:2px}
+  .stageRules button{font-size:13px;padding:8px}
+  .stageRules .hearts{font-size:13px}
+  .stagePlay #faults{font-size:11px}
+}
+@media(max-height:550px){
+  .limits th,.limits td{padding-block:5px}
+  .stageRules{margin-block:5px}
+}
 .play{width:min(530px,94vw)}
 .stats{font-variant-numeric:tabular-nums;gap:clamp(12px,4vw,26px);margin:26px 0 10px;font-size:15px;font-weight:600}
 .stats>div{flex:1;min-width:0}

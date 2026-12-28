@@ -81,7 +81,7 @@ function stopVoice(){
   playing=null;
   panel.querySelector(".playing")?.classList.remove("playing");
 }
-async function listen(el){
+async function listen(el,onFinish){
   stopVoice();
   const request=voiceRequest;
   const key=el.dataset.clip;
@@ -92,11 +92,22 @@ async function listen(el){
     if(request!==voiceRequest||!el.isConnected)return;
     const audio=new Audio("data:audio/mpeg;base64,"+SpeechClips[key]);
     playing=audio;
-    audio.onended=()=>{if(playing===audio)stopVoice()};
+    audio.onended=()=>{
+      if(playing!==audio)return;
+      stopVoice();
+      onFinish?.(true);
+    };
+    audio.onerror=()=>{
+      if(playing!==audio)return;
+      stopVoice();
+      onFinish?.(false);
+      toast("录音无法播放，请检查文件或浏览器的声音权限");
+    };
     await audio.play();
   }catch{
     if(request!==voiceRequest)return;
     stopVoice();
+    onFinish?.(false);
     toast("录音无法播放，请检查文件或浏览器的声音权限");
   }
 }

@@ -193,7 +193,17 @@ function heading(i,label) {
   return `<div class="kicker">${levelCode(i)}　·　${stages[i].script}</div><h2 id="heading">${label}</h2>`;
 }
 function conditions(s) {
-  return ["完成全部 "+s.count+" 题",s.limit+" 秒内完成","全程无误"];
+  return ["完成全部 "+s.count+" 题","错误不超过 2 次","全程无误"];
+}
+function limits(){
+  const boss=stages[selected].boss;
+  const col=(v,active,tag="td")=>`<${tag} class="${active?"active":""}">${v}</${tag}>`;
+  show("limits",heading(selected,"每题时限")+`
+    <table><thead><tr><th>题型</th>${col("常规关",!boss,"th")}${col("综合挑战关",boss,"th")}</tr></thead>
+    <tbody>${Object.values(Kana.timeLimits).map(([label,a,b])=>
+      `<tr><th scope="row">${label}</th>${col(a+" 秒",!boss)}${col(b+" 秒",boss)}</tr>`).join("")}</tbody></table>
+    <p>听力首播结束后开始计时，重听不停表。<br>答错或超时扣一颗心，错题稍后重练。</p>
+    ${button("backToLevel","返回关卡","primary","data-focus")}`);
 }
 function preview(i) {
   refresh();
@@ -205,9 +215,10 @@ function preview(i) {
   show("preview",heading(i,(s.boss ? icon("crown")+" " : "")+s.title)+
     (s.advanced ? `<p class="range">${range}</p>` : s.review ? `<p class="range">${range}　${button("reviewChart","查看音图")}</p>` :
       kanaGrid(s.cards,s.k))+
-    `<div class="goals">${conditions(s).map((text,j)=>`<div>${icon("star")}${text}
+    `<div class="stageRules">${Tower.hearts(Kana.lives)}${button("limits",icon("clock")+"查看时限表"+icon("right"))}</div>
+    <div class="goals">${conditions(s).map((text,j)=>`<div>${icon("star")}${text}
     ${record?.stars[j]?'<small>已获得</small>':money(rewards.star)}</div>`).join("")}</div>
-    ${record?`<p>${Kana.fastest(record)===null?"新版挑战":"最快 "+seconds(Kana.fastest(record))}　·　再次通关 +${rewards.repeat} Coin</p>`:""}
+    ${record?`<p>${record.bestErrors!=null?"最少错误 "+record.bestErrors+" 次":"旧版成绩已保留"}　·　再次通关 +${rewards.repeat} Coin</p>`:""}
     ${s.vocab && !s.review && s.pool[0].group?'<p class="verbTip">本章只记词典形和词义。第四章先学基本句型，第五章再学动词分类和变形。</p>':""}
     <div class="actions">${s.review?"":button("study",icon("book")+"先学习","secondary",'data-id="0"')}
     ${button("play","开始挑战"+icon("right"),"primary","data-focus")}</div>`);
@@ -224,40 +235,82 @@ function beginStage(i,items) {
   const s = stages[i];
   page = Math.floor(i/perPage);
   drawMap();
-  run = {i, s, items, index:0, errors:0, busy:false, missed:new Set(), elapsed:0};
+  run={i,s,items,index:0,errors:0,elapsed:0,missed:new Set(),busy:true};
   show("play",`<div class="kicker" id="heading">${levelCode(i)}　·　${s.script}　${s.title}</div>
     <div class="stats">
       <div><div class="counts"><strong id="counter"></strong><span id="faults"></span></div>
-        <div class="bar" aria-hidden="true"><div></div></div></div>
-      <div><span id="time">${icon("clock")}<span id="elapsed"></span> / ${s.limit} s</span>
-        <div class="timeBar" role="meter" aria-label="限时星剩余秒数" aria-valuemin="0" aria-valuemax="${s.limit}"><div></div></div></div>
-    </div><div id="question"></div>`,(s.boss?"challenge":"")+(world?" advancedPlay":""));
+        <div class="bar"><div></div></div></div>
+      <div><span id="time">${icon("clock")}<span id="elapsed"></span></span>
+        <div class="timeBar" role="meter" aria-label="本题剩余秒数" aria-valuemin="0"><div></div></div></div>
+    </div><div id="question"></div>`,"stagePlay"+(s.boss?" challenge":"")+(world?" advancedPlay":""));
   question();
-  run.timer = setInterval(tick,100);
+  run.timer=setInterval(tick,40);
+}
+function stageProgress(){
+  $("#counter").textContent=(run.index+1)+" / "+run.items.length;
+  $(".bar div").style.width=(100*run.index/run.items.length)+"%";
+  $("#faults").innerHTML=Tower.hearts(Kana.lives-run.errors);
+}
+function stageMeter(left){
+  $("#elapsed").textContent=seconds(left);
+  $("#time").classList.toggle("late",left<=run.duration*.3);
+  const meter=$(".timeBar");
+  meter.setAttribute("aria-valuenow",Math.ceil(left/100)/10);
+  meter.firstElementChild.style.transform="scaleX("+left/run.duration+")";
 }
 function tick() {
   if (!run || run.busy) return;
   if (run.tower) return Tower.clock();
   if (run.review) return Review.clock();
-  const ms = run.elapsed + performance.now()-run.start;
-  const remaining = Math.max(0,run.s.limit-ms/1000);
-  const ratio = remaining/run.s.limit;
-  $("#elapsed").textContent = seconds(ms);
-  $("#time").classList.toggle("late",ratio<=.2);
-  const meter = $(".timeBar");
-  meter.setAttribute("aria-valuenow",Math.ceil(remaining));
-  meter.firstElementChild.style.transform = "scaleX("+ratio+")";
+  const left=run.duration-(performance.now()-run.start);
+  if(left<=0)return stageAnswer(false);
+  stageMeter(left);
+}
+function firstListen(){
+  const current=run,el=$(".hear");
+  if(!current?.s || !el || el.disabled)return;
+  el.disabled=true;
+  $("#elapsed").textContent="首播中";
+  listen(el,ok=>{
+    if(run!==current || !el.isConnected)return;
+    el.disabled=false;
+    if(!ok){
+      el.dataset.act="firstListen";
+      el.innerHTML=icon("speaker")+"重新播放";
+      $("#elapsed").textContent="未计时";
+      return;
+    }
+    el.dataset.act="listen";
+    el.innerHTML=icon("speaker")+"重听";
+    for(const b of panel.querySelectorAll(".options button"))b.disabled=false;
+    run.start=performance.now();
+    run.busy=false;
+    tick();
+  });
+}
+function startClock(q){
+  if(run.s){
+    run.duration=Kana.timeLimit(run.s,q)*1000;
+    $(".timeBar").setAttribute("aria-valuemax",run.duration/1000);
+    stageMeter(run.duration);
+    if(q.sound){
+      run.busy=true;
+      for(const b of panel.querySelectorAll(".options button"))b.disabled=true;
+      return firstListen();
+    }
+  }
+  run.start=performance.now();
+  tick();
+  if(q.sound)listen($(".hear"));
 }
 function question() {
   stopVoice();
-  const {index,items,errors} = run, q = items[index];
-  run.busy = false;
-  if (run.review) Review.progress();
-  else if (!run.tower) {
-    $("#counter").textContent = (index+1)+" / "+items.length;
-    $(".bar div").style.width = (100*index/items.length)+"%";
-    $("#faults").textContent = "错误 "+errors;
-  }
+  const q=run.items[run.index];
+  run.busy=false;
+  run.waiting=false;
+  panel.scrollTop=0;
+  if(run.review)Review.progress();
+  else if(run.s)stageProgress();
   if(q.build){
     run.picks=[];
     $("#question").className="assembly";
@@ -266,9 +319,7 @@ function question() {
       <div class="tiles">${q.tiles.map((v,j)=>button("tile",`<small>${j+1}</small>${v}`,"",`lang="ja" data-id="${j}"`)).join("")}</div>
       <div class="actions">${button("undo","撤回","secondary")}${button("submit","确认","primary")}</div>`;
     updateTiles();
-    run.start=performance.now();
-    tick();
-    return;
+    return startClock(q);
   }
   $("#question").className = q.verb?"grammarQuestion verbQuestion":q.grammar?"grammarQuestion":q.vocab?"vocabQuestion":q.reverse?"reverse":"";
   if(q.word?.level)$("#question").classList.add("graded",q.promptLong?"longPrompt":"shortPrompt");
@@ -277,9 +328,7 @@ function question() {
     ${q.cue?`<div class="cue">${q.cue}</div>`:""}
     <p id="hint" role="status">${q.hint || (q.sound?"听音，选择正确写法":"选择对应的"+q.target)}</p>
     <div class="options">${q.options.map((o,j)=>button("answer",`<small>${j+1}</small>${o}`,"",`data-id="${j}" lang="${q.grammar && q.mode==="zh"?"zh-CN":"ja"}"`)).join("")}</div>`;
-  run.start = performance.now();
-  tick();
-  if(q.sound)listen($(".hear"));
+  startClock(q);
 }
 function updateTiles(){
   const q=run.items[run.index], picks=run.picks;
@@ -307,18 +356,7 @@ function submit(){
   const correct=run.picks.map(i=>q.tiles[i]).join("")===q.correct;
   if(run.tower)return Tower.resolve(correct);
   if(run.review)return Review.resolve(correct,run.picks.map(i=>q.tiles[i]).join(""));
-  if(!correct){
-    run.errors++;
-    run.missed.add(q.correction);
-    $("#faults").textContent="错误 "+run.errors;
-    $("#hint").className="incorrect";
-    $("#hint").textContent=q.correction+"，再拼一次";
-    run.picks=[];
-    updateTiles();
-    return;
-  }
-  $(".slots").classList.add("correct");
-  advance();
+  stageAnswer(correct,run.picks.map(i=>q.tiles[i]).join(""));
 }
 function answer(id) {
   if (!run || run.busy || panelKind !== "play") return;
@@ -331,30 +369,66 @@ function answer(id) {
     if (q.answer!==id) el.classList.add("wrong");
     return Tower.resolve(q.answer===id);
   }
-  const hint = $("#hint");
-  if (q.answer !== id) {
-    run.errors++;
-    run.missed.add(q.correction || q.card[run.s.k]+" "+q.card[2]);
-    el.classList.add("wrong");
-    el.disabled = true;
-    hint.className = "incorrect";
-    hint.textContent = q.correction || q.card[run.s.k]+" 读作 "+q.card[2]+"，再试一次";
-    $("#faults").textContent = "错误 "+run.errors;
+  stageAnswer(q.answer===id,q.options[id]);
+}
+function stageAnswer(correct,picked=""){
+  if(!run?.s || run.busy)return;
+  const spent=performance.now()-run.start;
+  const timeout=spent>=run.duration;
+  const q=run.items[run.index];
+  run.busy=true;
+  stopVoice();
+  run.elapsed+=Math.min(run.duration,spent);
+  stageMeter(Math.max(0,run.duration-spent));
+  if(correct && !timeout){
+    if(q.build)$(".slots").classList.add("correct");
+    else $(".options").children[q.answer].classList.add("rightAnswer");
+    run.index++;
+    $(".bar div").style.width=(100*run.index/run.items.length)+"%";
+    if(run.index===run.items.length){
+      run.end=Math.ceil(run.elapsed);
+      return finish();
+    }
+    run.advance=setTimeout(question,230);
     return;
   }
-  el.classList.add("rightAnswer");
-  advance();
+  run.errors++;
+  const solution=q.build?q.correct:q.options[q.answer];
+  const correction=q.correction || q.card[run.s.k]+" · "+q.card[2];
+  run.missed.add(correction);
+  const failed=run.errors===Kana.lives;
+  const feedback=`<div class="answerPaper">
+    <small>正确答案</small><strong>${solution}</strong>
+    ${q.sound?button("listen",icon("speaker"),"listen",`data-clip="${q.sound}" aria-label="重听发音"`):""}
+    <div>${correction}</div></div>`;
+  const status=`<p class="incorrect" role="status">${timeout?"超时":"答错了 · 你选了 "+picked}　−1 ♥</p>`;
+  if(failed){
+    const {i,index,s}=run;
+    clearRun();
+    return show("failed",heading(i,"本次未通关")+Tower.hearts(0)+status+feedback+`
+      <p>已答对 ${index} / ${s.count} 题 · 本次未获得奖励</p>
+      <div class="actions">${button("close","回到地图","secondary")}${button("play","再试一次","primary","data-focus")}</div>`);
+  }
+  stageProgress();
+  // Only correct answers advance the counter. Reinsert the missed prompt
+  // after up to three others without increasing the number needed to clear.
+  run.items.splice(run.index,1);
+  if(q.build)q.tiles=Kana.shuffle(q.tiles);
+  else{
+    q.options=Kana.shuffle(q.options);
+    q.answer=q.options.indexOf(solution);
+  }
+  run.items.splice(run.index+3,0,q);
+  run.waiting=true;
+  const area=$("#question");
+  area.className="stageFeedback";
+  area.innerHTML=status+feedback+`<p>${run.index+1===run.items.length?"继续后重练本题":"已暂停 · 稍后重练本题"}</p>
+    ${button("stageNext","继续"+icon("right"),"primary")}`;
+  panel.scrollTop=0;
+  if(!$(".exitBox"))$('[data-act="stageNext"]').focus({preventScroll:true});
 }
-function advance(){
-  tick();
-  run.busy = true;
-  run.elapsed += performance.now()-run.start;
-  stopVoice();
-  $(".bar div").style.width = (100*(run.index+1)/run.items.length)+"%";
-  if (++run.index === run.items.length) {
-    run.end = Math.ceil(run.elapsed);
-    finish();
-  } else run.advance = setTimeout(question,230);
+function finishStageFeedback(){
+  if(run?.s && run.waiting)question();
 }
 function finish() {
   const {s,i,end,errors,missed} = run;
@@ -370,7 +444,7 @@ function finish() {
   persist();
   const next = i<stages.length-1;
   show("result",heading(i, next?"关卡完成":names[world]+"通关！")+
-    stars(achieved)+`<p>用时 ${seconds(end)}　·　错误 ${errors} 次</p>
+    stars(achieved)+`<p>答题用时 ${seconds(end)}　·　错误 ${errors} 次</p>
     <div class="goals">${conditions(s).map((text,j)=>`<div class="${achieved[j]?"":"faded"}">${icon("star")}${text}
     ${earned[j]?money(rewards.star):`<small>${achieved[j]?"已获得":"未达成"}</small>`}</div>`).join("")}
     ${repeat?`<div>${icon("flag")}重复通关${money(repeat)}</div>`:""}</div>
@@ -440,7 +514,7 @@ function exit() {
   if (panelKind==="play") {
     if ($(".exitBox")) { $(".exitBox").remove(); return; }
     const note=run.review?(run.waiting?"":"计时仍在继续。")+"错词会保留，下次重新开始。":
-      run.tower?"计时仍在继续。已获奖励保留，下次从第 1 层开始。":"计时仍在继续，本次进度不会保存。";
+      run.tower?"计时仍在继续。已获奖励保留，下次从第 1 层开始。":(run.busy?"":"计时仍在继续。")+"本次进度不会保存。";
     panel.insertAdjacentHTML("beforeend",`<div class="exitBox"><strong>退出本次挑战？</strong><p>${note}</p><div class="actions">${button("leave","退出","secondary")}${button("resume","继续答题","primary")}</div></div>`);
     $(".exitBox .primary").focus();
   } else if(panelKind==="guide")backToCard();
@@ -448,10 +522,11 @@ function exit() {
   else if(panelKind==="manualCard")dictionary(Math.floor(Number($(".wordTabs button").dataset.unit)/6));
   else if(panelKind==="storeDetail") Shop.actions.backStore();
   else if(panelKind==="deckStudy") Review.intro();
-  else if(panelKind==="review" || panelKind==="study") preview(selected);
+  else if(panelKind==="review" || panelKind==="study" || panelKind==="limits") preview(selected);
   else closePanel();
 }
 const actions = {
+  limits,firstListen,stageNext:finishStageFeedback,
   reviewIntro:Review.intro,reviewStart:Review.start,reviewNext:Review.next,
   deck:Review.select,deckStudy:Review.study,pitchKey:Tower.key,pitchSubmit:Tower.submit,
   guide,backToCard,grammarBook,grammarCard:(pos,el)=>grammarCard(Number(el.dataset.unit),pos,el.dataset.manual==="1"),

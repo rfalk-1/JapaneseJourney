@@ -12,6 +12,24 @@ const Kana=(()=>{
   const questions=stage=>questionSets.get(stage)(stage,shuffle);
   const fresh=()=>saves.fresh(courses.length);
   const rewards = {star:30, repeat:5, daily:20, review:50};
+  const lives=5;
+  // The preview and the clock both use this table, in seconds per question.
+  const timeLimits={
+    kana:["假名辨认",4,3],
+    word:["单词读音、释义",5,4],
+    listen:["听力辨认",6,5],
+    build:["假名拼装",8,6],
+    verb:["动词分类、变形",6,5],
+    sentence:["句子翻译、语法填空",8,6]
+  };
+  function questionType(q){
+    if(q.sound)return "listen";
+    if(q.build)return "build";
+    if(q.verb && q.mode!=="scene")return "verb";
+    if(q.grammar)return "sentence";
+    return q.word?"word":"kana";
+  }
+  const timeLimit=(stage,q)=>timeLimits[questionType(q)][stage.boss?2:1];
   // Permanent IDs and prices also determine the balance of exported saves.
   const outfits = [
     ["scarf","旅行红巾",0,"#ffebce"],["sailor","海风水手",300,"#ddf1fc"],
@@ -118,22 +136,24 @@ const Kana=(()=>{
     const records = worldRecords(save,w);
     const stage = courses[w]?.[index];
     if (!unlocked(save,w) || !stage || index > records.length) throw Error("关卡尚未解锁");
+    if(!Number.isInteger(errors) || errors<0 || errors>=lives)throw Error("关卡未完成");
     const record = records[index] ??= {stars:[false,false,false], best:ms, clears:0};
-    const achieved = [true, ms <= stage.limit * 1000, errors === 0];
+    const achieved = [true, errors<=2, errors===0];
     const earned = achieved.map((a,i) => a && !record.stars[i]);
     const repeat = record.clears ? rewards.repeat : 0;
     const gain = earned.filter(Boolean).length * rewards.star + repeat;
     record.stars = record.stars.map((a,i) => a || achieved[i]);
     record.best = Math.min(record.best ?? ms,ms);
+    record.bestErrors=Math.min(record.bestErrors??errors,errors);
     record.clears++;
     save.coins += gain;
     return {achieved, earned, repeat, gain};
   }
   function validate(s){
-    return saves.validate(s,{courses,unlocked,rewards,learned,intervals,towerTotal,goods,outfits,owns,validId:jlpt.validId});
+    return saves.validate(s,{courses,unlocked,rewards,learned,intervals,towerTotal,goods,outfits,owns,validId:jlpt.validId,lives});
   }
   return {rows, stages, scripts, questions, rewards, fresh, total, day, checkin, finish, validate, fastest,
-    unlocked,worldRecords,starsIn,outfits,souvenirs,goods,owns,available,buy,equip,reviewKey,reviewPool,
+    unlocked,worldRecords,starsIn,outfits,souvenirs,goods,owns,available,buy,equip,reviewKey,reviewPool,lives,timeLimits,timeLimit,
     climb,floorPrize,alternatives,shuffle,courses,learned,reviewDeck,missReview,completeReview};
 })();
 if (typeof module !== "undefined") module.exports = Kana;

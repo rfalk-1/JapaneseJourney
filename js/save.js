@@ -1,7 +1,7 @@
 "use strict";
 
 const Saves=(()=>{
-  const version=13;
+  const version=14;
   const emptyReview=()=>({last:null,days:0,words:{}});
   function fresh(count){
     return {game:"KanaTrip",version,coins:0,lastDay:null,days:0,world:0,review:emptyReview(),
@@ -32,6 +32,25 @@ const Saves=(()=>{
     const saved=readProgress(s,courses.length);
     if(!Array.isArray(saved[0]?.records) || saved[0].records.length>stages.length)throw Error("关卡记录无效");
     let coins = s.days * rewards.daily;
+    // Preserve the exact number of paid stars, even for old untimed perfect clears.
+    // Older versions did not store error counts. Never infer one from a time.
+    function migrate(record,r){
+      const count=r.stars.filter(Boolean).length;
+      if(s.version<14){
+        record.legacyStars=count;
+        record.stars=[true,count>=2,count===3];
+      }else{
+        const prior=r.legacyStars??0, errors=r.bestErrors;
+        if(!valid(prior) || prior>3 ||
+            (errors===undefined?!prior:(!valid(errors)||errors>=context.lives)) ||
+            (r.stars[2]&&!r.stars[1]) ||
+            count!==Math.max(prior,errors===undefined?0:errors===0?3:errors<=2?2:1))
+          throw Error("关卡星数无效");
+        if(prior)record.legacyStars=prior;
+        if(errors!==undefined)record.bestErrors=errors;
+      }
+      return record;
+    }
     const records = saved[0].records.map((r,i) => {
       const level = stages[i];
       if (!r || !Array.isArray(r.stars) || r.stars.length !== 3 ||
@@ -55,16 +74,16 @@ const Saves=(()=>{
           (s.version===1 && !valid(r.best)) ||
           (s.version===2 && !valid(r.best) && !(level.boss && r.best===null)) ||
           (best === null && previousBest === undefined && bestBeforeExtension === undefined && !(level.boss && valid(legacyBest))) ||
-          r.stars[1] !== ((best !== null && best <= level.limit*1000) ||
+          (s.version<14 && r.stars[1] !== ((best !== null && best <= level.limit*1000) ||
             bestBeforeExtension <= 60000 ||
-            previousBest <= level.previousLimit*1000 || legacyBest <= level.oldLimit*1000))
+            previousBest <= level.previousLimit*1000 || legacyBest <= level.oldLimit*1000)))
         throw Error("关卡记录无效");
       coins += r.stars.filter(Boolean).length * rewards.star + (r.clears-1)*rewards.repeat;
       const record = {stars:r.stars.slice(),best,clears:r.clears};
       if (bestBeforeExtension !== undefined) record.bestBeforeExtension = bestBeforeExtension;
       if (previousBest !== undefined) record.previousBest = previousBest;
       if (legacyBest !== undefined) record.legacyBest = legacyBest;
-      return record;
+      return migrate(record,r);
     });
     const world = s.version>=4 ? s.world : 0;
     const worldCount=saved.length;
@@ -77,9 +96,9 @@ const Saves=(()=>{
       return list.map((r,i)=>{
         if (!r || !Array.isArray(r.stars) || r.stars.length!==3 || !r.stars[0] ||
             !r.stars.every(v=>typeof v==="boolean") || !valid(r.best) || !valid(r.clears) || !r.clears ||
-            r.stars[1] !== (r.best<=courses[w][i].limit*1000)) throw Error("关卡记录无效");
+            (s.version<14 && r.stars[1] !== (r.best<=courses[w][i].limit*1000))) throw Error("关卡记录无效");
         coins += r.stars.filter(Boolean).length * rewards.star + (r.clears-1)*rewards.repeat;
-        return {stars:r.stars.slice(),best:r.best,clears:r.clears};
+        return migrate({stars:r.stars.slice(),best:r.best,clears:r.clears},r);
       });
     }
     for(let w=1;w<worldCount;w++){

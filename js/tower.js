@@ -309,5 +309,5 @@ const Tower = (() => {
       <div class="reviewList"><b>再记一遍</b><p>${[...new Set(missed)].join("<br>")}</p></div>
       <div class="actions">${button("close","回到地图","secondary")}${button("climb","从第 1 层重来","primary","data-focus")}</div>`);
   }
-  return {gate,intro,begin,clock,resolve,basic,advanced,key,submit};
+  return {gate,intro,begin,clock,resolve,basic,advanced,key,submit,hearts};
 })();
