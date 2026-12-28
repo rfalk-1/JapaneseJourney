@@ -165,7 +165,7 @@ Festival.emblem=`<svg class="towerIcon kitsune" viewBox="0 0 100 100" stroke="#3
       <path stroke="#ef4b41" d="M42 80Q47 82 50 77Q53 82 58 80"/>
       <circle cx="50" cy="35" r="3" stroke="none" fill="#ffdc68"/>
     </svg>`;
-Festival.themes=["浊音与半浊音","拗音","整词拼读","促音与长音","六选一","听音辨词","假名拼装","综合听辨","长词辨析","长词拼装"];
+Festival.themes=["假名拼读","听写准备","整词拼读","整词听辨","六选一","听音辨词","假名拼装","综合听辨","综合辨析","综合拼装"];
 Festival.souvenirs=[
   ["fish", "金鱼", 200, "金魚", "きんぎょ", "kingyo", "金魚が泳いでいる。", "金鱼在游泳。"],
   ["drum", "太鼓", 250, "太鼓", "たいこ", "taiko", "太鼓の音が聞こえる。", "能听见太鼓的声音。"],

@@ -259,7 +259,7 @@ const Coast=(()=>{
     if(tier>10){
       return Array.from({length:9},()=>{
         const pairs=[],size=tier-5,answer=Math.floor(Math.random()*size);
-        const deck=shuffle(all.filter(v=>v.word.length<=3));
+        const deck=shuffle(all);
         for(let i=0;i<size;i++){
           const v=deck[i%deck.length], n=Math.floor(Math.random()*4);
           const roman=polite(v,n);

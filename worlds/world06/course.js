@@ -240,7 +240,7 @@ const Tokyo=(()=>{
     const round=n=>shuffle(lines.map((line,i)=>ask(stage,line,modes[(i+n)%3],4,shuffle)));
     return [...round(0),...round(1)];
   }
-  const themes=["时刻速读","方向与同伴","交通方式","起点和终点","动作与地点","点单与选择","工具与授受","助词速选","句意辨析","综合会话"];
+  const themes=["助词填空","句意理解","基础互译","日语填空","句意与助词","表达辨析","综合互译","助词速选","句意辨析","综合会话"];
   const pairsByTopic=[
     [["六時に","在六点"],["六時から","从六点起"],["六時まで","到六点为止"],["六時半","六点半"],["何時に","在几点"]],
     [["駅から","从车站出发"],["駅まで","到车站为止"],["駅で会う","在车站见面"],["家にいる","人在家里"],["家で読む","在家读"]],
@@ -264,12 +264,11 @@ const Tokyo=(()=>{
   }
   function challenge(tier,shuffle){
     if(tier>10)return Array.from({length:9},()=>spot(tier,shuffle));
-    const [start,end,...modes]=[
-      [0,3,"gap","zh"],[3,6,"gap","zh"],[6,8,"gap","zh","ja"],[7,11,"gap","ja"],
-      [11,15,"gap","zh"],[15,17,"gap","zh","ja"],[17,22,"gap","zh","ja"],
-      [0,22,"gap"],[0,22,"zh","ja"],[0,22,"gap","zh","ja"]
+    const modes=[
+      ["gap"],["zh"],["zh","ja"],["gap","ja"],["gap","zh"],
+      ["gap","zh","ja"],["zh","ja"],["gap"],["zh","ja"],["gap","zh","ja"]
     ][tier-1];
-    const bank=lessons.slice(start,end).flatMap(g=>g.pool.map(line=>[g,line]));
+    const bank=lessons.flatMap(g=>g.pool.map(line=>[g,line]));
     return shuffle(bank).slice(0,9).map(([g,l],j)=>ask(g,l,modes[j%modes.length],tier>=8?6:4,shuffle));
   }
   return {stages,pages,ruby,questions,themes,challenge};

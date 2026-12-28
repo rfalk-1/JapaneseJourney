@@ -48,21 +48,14 @@ const Kyoto = (() => {
     return [...first,...second];
   }
   function challenge(tier,shuffle){
-    const [from,to,...modes]=[
-      [0,3,"meaning","translate"],
-      [3,6,"read","translate","meaning"],
-      [6,11,"translate","read","listen"],
-      [0,11,"listen","dictation","listen"],
-      [0,16,"meaning","listen","read","dictation"],
-      [11,16,"read","dictation","translate"],
-      [0,22,"listen","read","dictation"],
-      [0,22,"translate","meaning","listen"],
-      [0,22,"listen","dictation"],
-      [0,22,"listen","translate","dictation","meaning","read"]
+    const modes=[
+      ["meaning","translate"],["read","translate","meaning"],["translate","read","listen"],
+      ["listen","dictation","listen"],["meaning","listen","read","dictation"],
+      ["read","dictation","translate"],["listen","read","dictation"],
+      ["translate","meaning","listen"],["listen","dictation"],
+      ["listen","translate","dictation","meaning","read"]
     ][tier-1];
-    const pool=shuffle(lessons.slice(from,to).flat());
-    const words=tier>=9?pool.filter(w=>w.kana.length>=4):pool;
-    return words.slice(0,9).map((w,i)=>ask(w,modes[i%modes.length],tier>=5?6:4,pool,shuffle));
+    return shuffle(all).slice(0,9).map((w,i)=>ask(w,modes[i%modes.length],tier>=5?6:4,all,shuffle));
   }
   const learned=count=>stages.slice(0,count).filter(s=>!s.boss).flatMap(s=>s.pool);
   return {stages,pages,all,learned,questions,challenge,accent,ask};
@@ -73,7 +66,7 @@ Kyoto.emblem=`<svg class="towerIcon maple" viewBox="0 0 100 100" stroke="#983726
       <path fill="#ff902e" stroke="none" d="M50 11V71L38 51 24 30 42 44Z"/>
       <path fill="none" stroke="#ffce5e" d="M50 28V73M28 37L50 68 72 37M22 55L50 69 78 55"/>
       <path d="M50 70Q50 89 42 96" fill="none" stroke-width="5"/></svg>`;
-Kyoto.themes=["数字时间","日历与人称","生活词汇","听音辨义","六选一","动词辨析","综合听辨","词义速选","长词听辨","综合词汇"];
+Kyoto.themes=["词义互译","读音与词义","词汇听辨","听音辨义","六选一","读音辨析","综合听辨","词义速选","听音速选","综合词汇"];
 Kyoto.souvenirs=[
   ["leaf", "秋叶", 200, "秋", "あき", "aki", "京都の秋は美しい。", "京都的秋天很美。"],
   ["fan", "折扇", 250, "扇子", "せんす", "sensu", "扇子を広げる。", "展开折扇。"],

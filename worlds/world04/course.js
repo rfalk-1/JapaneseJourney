@@ -241,7 +241,7 @@ const Winter=(()=>{
     const round=n=>shuffle(lines.map((line,j)=>ask(s,line,modes[(j+n)%3],4,shuffle)));
     return [...round(0),...round(1)];
   }
-  const themes=["判断句","问答与所属","指认物品","地点与方向","问路和价格","存在句","方位与疑问","句意速选","日语速选","综合句式"];
+  const themes=["句子填空","句意理解","基础互译","句型辨析","日语填空","句意辨析","表达辨析","句意速选","日语速选","综合句式"];
   const shortPairs=[
     ["これ","这个"],["それ","你手边那个"],["あれ","远处那个"],["どれ","哪一个"],["どの本","哪本书"],
     ["ここ","这里"],["そこ","你那边"],["あそこ","远处那里"],["どこ","哪里"],["いくら","多少钱"],["誰の","谁的"],
@@ -261,11 +261,11 @@ const Winter=(()=>{
       }
       return {pairs,answer,correction:pairs[answer].text+" · "+pairs[answer].roman};
     });
-    const [start,end,...modes]=[
-      [0,3,"gap","zh"],[3,6,"gap","zh"],[6,11,"gap","zh","ja"],[11,15,"gap","zh","ja"],
-      [11,17,"ja","gap"],[17,20,"zh","gap"],[20,22,"gap","ja"],[0,22,"zh"],[0,22,"ja"],[0,22,"gap","zh","ja"]
+    const modes=[
+      ["gap"],["zh"],["zh","ja"],["gap","zh","ja"],["ja","gap"],
+      ["zh","gap"],["gap","ja"],["zh"],["ja"],["gap","zh","ja"]
     ][tier-1];
-    const bank=lessons.slice(start,end).flatMap(g=>g.pool.map(line=>[g,line]));
+    const bank=lessons.flatMap(g=>g.pool.map(line=>[g,line]));
     return shuffle(bank).slice(0,9).map(([g,line],i)=>ask(g,line,modes[i%modes.length],tier>=8?6:4,shuffle));
   }
   return {pages,stages,questions,ruby,themes,challenge};

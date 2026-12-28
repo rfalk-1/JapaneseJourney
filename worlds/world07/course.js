@@ -273,7 +273,7 @@ const Furano=(()=>{
     const second=shuffle(stage.pool).map((line,i)=>ask(stage,line,i%2?"ja":"zh",4,shuffle));
     return [...first,...second];
   }
-  const themes=["い形容词","过去与否定","特殊变化","な形容词","名词修饰","喜好与能力","频率与原因","比较方向","两者与最","综合辨析"];
+  const themes=["表达填空","句意理解","基础互译","句意与填空","日语填空","表达辨析","综合互译","句意速选","日语速选","综合辨析"];
   const topics=[
     [["高い","高"],["高くない","不高"],["高かった","以前高"],["高くなかった","以前不高"]],
     [["いい","好"],["よくない","不好"],["よかった","以前好"],["よくなかった","以前不好"]],
@@ -297,12 +297,11 @@ const Furano=(()=>{
   }
   function challenge(tier,shuffle){
     if(tier>10)return Array.from({length:9},()=>spot(tier,shuffle));
-    const [from,to,...modes]=[
-      [0,2,"gap","zh"],[2,4,"gap","zh"],[4,6,"gap","ja"],[6,9,"gap","zh"],
-      [5,11,"gap","ja"],[11,13,"gap","zh","ja"],[13,17,"gap","ja"],
-      [17,20,"gap","zh"],[20,22,"gap","ja"],[0,22,"gap","zh","ja"]
+    const modes=[
+      ["gap"],["zh"],["zh","ja"],["gap","zh"],["gap","ja"],
+      ["gap","zh","ja"],["zh","ja"],["gap","zh"],["gap","ja"],["gap","zh","ja"]
     ][tier-1];
-    const pool=lessons.slice(from,to).flatMap(g=>g.pool.map(l=>[g,l]));
+    const pool=lessons.flatMap(g=>g.pool.map(l=>[g,l]));
     return shuffle(pool).slice(0,9).map(([g,line],j)=>ask(g,line,modes[j%modes.length],tier>=8?6:4,shuffle));
   }
   return {pages,stages,ruby,questions,themes,challenge};
