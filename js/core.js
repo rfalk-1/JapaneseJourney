@@ -15,7 +15,7 @@ const Kana=(()=>{
   const lives=5;
   // The preview and the clock both use this table, in seconds per question.
   const timeLimits={
-    kana:["假名辨认",4,3],
+    kana:["假名辨认",4,4],
     word:["单词读音、释义",5,4],
     listen:["听力辨认",6,5],
     build:["假名拼装",8,6],
@@ -25,6 +25,7 @@ const Kana=(()=>{
   function questionType(q){
     if(q.sound)return "listen";
     if(q.build)return "build";
+    if(q.mode==="counter")return "word";
     if(q.verb && q.mode!=="scene")return "verb";
     if(q.grammar)return "sentence";
     return q.word?"word":"kana";

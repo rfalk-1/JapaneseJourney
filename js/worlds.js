@@ -23,7 +23,10 @@ const Worlds=[
     errorTitle:"短语辨误",errorKind:"短语释义",pairClass:"verbPairs"},
   {id:7,name:"描述与比较",region:"富良野花田",stamp:"花畑",theme:"furano",tint:"#e9ddff",stars:36,
     course:()=>Furano,book:"句型手册",openBook:p=>grammarBook(p),
-    errorTitle:"表达辨误",errorKind:"短语释义",pairClass:"verbPairs"}
+    errorTitle:"表达辨误",errorKind:"短语释义",pairClass:"verbPairs"},
+  {id:8,name:"数量与て形",region:"横滨港",stamp:"横浜",theme:"yokohama",tint:"#d0f4f2",stars:36,
+    course:()=>Yokohama,book:"句型手册",openBook:p=>grammarBook(p),
+    errorTitle:"港口辨误",errorKind:"释义或て形",pairClass:"verbPairs"}
 ];
 Worlds.forEach((entry,index)=>{
   if(entry.id!==index+1)throw Error("章节编号不连续");
