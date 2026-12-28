@@ -28,6 +28,9 @@
 .gifts .souvenirArt{position:absolute;width:88%;height:88%}
 .shelf{justify-content:space-between;margin:19px 0 9px}
 .shelf small{color:var(--quiet);font-weight:bold}
+.gifts .stock .lock{width:1em;height:1em}
+.giftNotice{font-weight:bold;color:#12695b;margin:0 0 10px}
+@media(max-width:385px){.shelf small{font-size:11px}}
 .shelf .lock,.stamp .lock{height:1em;vertical-align:-.1em}
 .journal{background:#f2eddd;border-radius:18px;overflow:hidden}
 .journalHead,.previewArt{position:relative;isolation:isolate}

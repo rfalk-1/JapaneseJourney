@@ -5,6 +5,25 @@
 .reviewEntry .right,.reviewEntry .lock{width:16px}
 .reviewGoal{margin-top:18px;padding:14px;border-radius:15px;background:#e2f3eb;color:#146952;font-weight:bold}
 .reviewGoal b{font-size:24px}
+.bankTabs{display:grid;grid-template-columns:1.4fr repeat(5,1fr);gap:5px;margin-top:18px}
+.bankTabs button{border-radius:12px;background:#f2efdf;padding:10px 0;font-size:15px}
+.bankTabs button.active{background:#13796b;color:white}
+.reviewGoal small{display:block;margin-top:4px;font-weight:600}
+.deckStudy h2{margin-bottom:16px}
+.deckStudy .actions{margin-top:14px}
+.deckStudy .secondary:disabled{opacity:.52}
+.deckStudy .wordPaper,.reviewFeedback .wordPaper{overflow-wrap:anywhere}
+.deckStudy .wordPaper>strong,.reviewFeedback .wordPaper>strong{font-size:clamp(24px,6vw,36px)}
+.deckStudy .pronunciation,.reviewFeedback .pronunciation{flex-wrap:wrap;font-size:18px}
+.deckStudy .pronunciation span{color:#983c18}
+.wordExample .listen{width:32px;height:32px;vertical-align:middle;font-size:13px}
+.wordExample .listen:not(.playing){background:#fffaf0}
+.deckStudy .wordMeaning,.reviewFeedback .wordMeaning{font-size:16px}
+.reviewPlay.play #question.graded .options{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.reviewPlay.play #question.graded .options button{font-size:clamp(15px,4.3vw,20px);padding:20px 6px 10px;min-height:66px;overflow-wrap:anywhere;height:auto}
+.reviewPlay.play #question.graded.longPrompt .prompt{font-size:clamp(19px,5vw,25px);line-height:1.3;overflow-wrap:anywhere;height:auto;max-height:none;min-height:50px}
+.reviewPlay.play #question.graded.shortPrompt .prompt{font-size:clamp(25px,7vw,39px)}
+@media(max-width:380px){.bankTabs button{font-size:13px}}
 .reviewIntro .sum,.reviewEnd .sum{font-size:clamp(16px,4.6vw,20px)}
 .reviewPlay .timeBar div{transition:transform .04s linear}
 .reviewPlay .stats{margin:16px 0 10px}

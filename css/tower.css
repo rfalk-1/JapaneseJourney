@@ -12,6 +12,30 @@
 .hearts .spent{fill:#e3dfd3;stroke:#cbc5b6}
 .towerIntro .hearts{margin-top:12px;font-size:20px}
 .towerIntro p{margin:9px 0 14px}
+.pitchNote{display:block;margin:-5px 0 14px;color:#12695b;font-weight:600}
+.pitchWord,.pitchFill{display:flex;align-items:center;justify-content:center;gap:14px}
+.pitchWord{font-size:clamp(26px,7vw,36px);margin:14px 0 6px}
+.pitchWord .listen{font-size:16px}
+.pitchQuiz .pitchGraph{margin:8px auto 0}
+.pitchCue{font-size:16px;color:var(--quiet);margin:10px 0}
+.pitchCue b{color:var(--ink);font-size:20px}
+.towerPlay #question.pitchQuiz #hint{margin:8px auto;font-size:15px}
+.pitchFill label{font-weight:bold}
+.pitchFill input{border:2px solid #ddcda8;border-radius:12px;color:var(--ink);font:700 24px/1 system-ui;text-align:center;width:64px;height:44px;background:#fff}
+.pitchFill input:focus{outline:2px solid #14796c}
+.pitchFill input.passed{color:#087e60;background:#cef5df}
+.pitchFill input.incorrect{color:#9e3520;background:#ffe4d8}
+.pitchFill .primary{width:100px;padding:9px 4px;border-radius:12px}
+.pitchPad{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:9px;max-width:345px;margin:12px auto 2px}
+.pitchPad button{font-size:20px;height:44px;border:1px solid #e8e4d7;background:white;box-shadow:0 3px #e3ddcf;border-radius:12px}
+.pitchPad button:not(:disabled):hover{background:#d8f3e8}
+@media(max-height:550px){
+  .pitchWord{margin:3px;font-size:22px}
+  .pitchQuiz .pitchGraph{height:41px;margin:2px auto}
+  .pitchPad{grid-template-columns:repeat(10,1fr);gap:4px;max-width:none;margin-top:5px}
+  .pitchPad button{height:34px;font-size:16px}
+  .towerPlay #question.pitchQuiz #hint{margin:2px auto}
+}
 .towerPrizes,.towerPrizes span,.towerStats,.towerTitle{display:flex;align-items:center}
 .towerPrizes{background:#f7f1e1;border-radius:13px;justify-content:space-evenly;padding:12px 0;font-size:14px;margin-bottom:12px;gap:4px}
 .towerPrizes span{gap:6px}
