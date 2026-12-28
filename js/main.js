@@ -78,6 +78,7 @@ function refresh() {
       raw = next;
       drawMap();
       Shop.redraw();
+      if(panelKind==="worlds")chapterGroup(Number(panel.querySelector("[data-range]")?.value||0));
     }
   } catch { memoryOnly = true; }
 }
@@ -120,19 +121,43 @@ function toolbar() {
     button("daily",icon("calendar")+"<span>"+dailyName+"</span>",checked() && (!Kana.worldRecords(save,2).length || Review.done())?"":"dot",`aria-label="${dailyName}"`)+
     button("save",icon("save")+"<span>存档</span>",memoryOnly?"dot":"","aria-label='存档'");
 }
-function worlds() {
+// Show a bounded range even when more chapters are added.
+function chapterNav(start,size,action){
+  if(Worlds.length<=size)return "";
+  const options=Array.from({length:Math.ceil(Worlds.length/size)},(_,i)=>{
+    const first=i*size,last=Math.min(first+size,Worlds.length);
+    const range=first+1===last?last:`${first+1} – ${last}`;
+    return `<option value="${first}" ${first===start?"selected":""}>第 ${range} 章</option>`;
+  }).join("");
+  const arrow=(direction,target,disabled,label)=>button(action,icon(direction),"",
+    `data-id="${target}" aria-label="${label}" ${disabled?"disabled":""}`);
+  return `<nav class="chapterNav" aria-label="章节分组">
+    ${arrow("left",start-size,start===0,"上一组")}
+    <select aria-label="跳转章节分组" data-range="${action}">${options}</select>
+    ${arrow("right",start+size,start+size>=Worlds.length,"下一组")}</nav>`;
+}
+const chapterBatch=8;
+function worlds(){
   refresh();
-  show("worlds",`<h2 id="heading">选择章节</h2><div class="chapters">`+names.map((name,w)=>{
-    const open=Kana.unlocked(save,w);
-    const info=open ? `${icon("star")}${Kana.starsIn(save,w)} / ${Kana.courses[w].length*3}　${icon("flag")}${Kana.worldRecords(save,w).length} / ${Kana.courses[w].length}` :
-      `${icon("lock")} ${names[w-1]} ${Kana.starsIn(save,w-1)} / ${Worlds[w].stars} 星`;
-    return button("switch",`<span><small>CHAPTER ${String(w+1).padStart(2,"0")}</small><strong>${name}</strong>
-      <span>${info}</span></span>${icon(w===world?"yes":open?"right":"lock")}`,
-      "destination w"+w+(w===world?" here":""),`data-id="${w}" ${open?"":"disabled"}`);
-  }).join("")+"</div>");
-  const list=panel.querySelector(".chapters");
-  const active=list.querySelector(".here");
-  list.scrollTop=active.offsetTop-(list.clientHeight-active.offsetHeight)/2;
+  chapterGroup(Math.floor(world/chapterBatch)*chapterBatch);
+}
+function chapterGroup(start){
+  const unlocked=Worlds.filter((_,w)=>Kana.unlocked(save,w)).length;
+  const cards=Worlds.slice(start,start+chapterBatch).map(({id,name,region,stars},i)=>{
+    const w=start+i, open=Kana.unlocked(save,w), current=w===world;
+    const count=Kana.courses[w].length, earned=Kana.starsIn(save,w), passed=Kana.worldRecords(save,w).length;
+    const info=open ? `<span>${icon("star")}${earned}/${count*3}</span><span>${icon("flag")}${passed}/${count}</span>` :
+      `第 ${w} 章 ${Kana.starsIn(save,w-1)} / ${stars} 星`;
+    const label=open ? `${earned} 星，共 ${count*3} 星，通关 ${passed} / ${count}` :
+      `第 ${w} 章获得 ${stars} 星解锁，已有 ${Kana.starsIn(save,w-1)} 星`;
+    const status=current?'<em>当前</em>':!open?icon("lock"):earned===count*3?icon("crown"):icon("right");
+    return button("switch",`<span class="chapterArt"><b>${String(id).padStart(2,"0")}</b>${region}</span>
+      <strong>${name}${status}</strong><span class="chapterInfo">${info}</span>`,
+      "destination w"+w+(current?" here":""),`data-id="${w}" aria-label="第 ${id} 章 ${name}，${region}，${label}" ${current?'aria-current="true"':open?"":"disabled"}`);
+  }).join("");
+  show("worlds",`<header class="chapterHead"><h2 id="heading">选择章节</h2>
+    <small>已解锁 ${unlocked} / ${Worlds.length}</small></header>
+    <div class="chapters">${cards}</div>${chapterNav(start,chapterBatch,"chapterGroup")}`);
 }
 function travel(w){
   refresh();
@@ -472,7 +497,8 @@ function stats(s) {
   const gifts=Kana.souvenirs.filter(g=>Kana.owns(s,g.id)).length;
   return `<div class="summary"><span>${icon("flag")}${Kana.courses.reduce((sum,_,i)=>sum+Kana.worldRecords(s,i).length,0)} 关</span><span>${icon("star")}${total(s)} 星</span><span>${icon("coin")}${s.coins}</span></div>
     <p>装扮 ${s.owned.length-gifts+1} / ${Kana.outfits.length}　·　纪念品 ${gifts} / ${Kana.souvenirs.length}</p>
-    ${s.worlds.some(v=>v.floor)?`<p>挑战最高层<br>${names.map((n,w)=>n+" "+s.worlds[w].floor).join(" · ")}</p>`:""}`;
+    ${s.worlds.some(v=>v.floor)?`<details class="floorScores"><summary>挑战最高层</summary>
+      <ul>${s.worlds.map(({floor},w)=>floor?`<li>${names[w]} <b>${floor} 层</b></li>`:"").join("")}</ul></details>`:""}`;
 }
 function saves() {
   refresh();
@@ -533,7 +559,7 @@ const actions = {
   dictionary,wordCard:(pos,el)=>vocabulary(Number(el.dataset.unit),pos,el.dataset.manual==="1"),
   tower:Tower.intro,climb:Tower.begin,
   ...Shop.actions,
-  worlds,switch:travel,advancedBook,basicBook:()=>book(0),tile,submit,undo,
+  worlds,chapterGroup,switch:travel,advancedBook,basicBook:()=>book(0),tile,submit,undo,
   study, backToLevel:()=>preview(selected), listen:(_,el)=>listen(el),
   level:preview, prev:()=>changePage(page-1), next:()=>changePage(page+1), page:changePage,
   book:()=>Worlds[world].openBook(page), tab:i=>{
@@ -549,6 +575,10 @@ const actions = {
 document.addEventListener("click",event=>{
   const b = event.target.closest("button[data-act]");
   if (b && !b.disabled && (!$(".exitBox") || b.closest(".exitBox"))) actions[b.dataset.act]?.(Number(b.dataset.id),b);
+});
+panel.addEventListener("change",event=>{
+  const range=event.target.dataset.range;
+  if(range)actions[range](Number(event.target.value));
 });
 panel.addEventListener("cancel",event=>{event.preventDefault();exit();});
 panel.addEventListener("click",event=>{

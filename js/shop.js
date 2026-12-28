@@ -63,7 +63,7 @@ const Shop = (() => {
     const group=Kana.souvenirs.filter(i=>i.world===w), open=Kana.unlocked(save,w);
     const caption=open ? `本章 ${Kana.starsIn(save,w)} 星 · 已收录 ${group.filter(owned).length} / ${group.length}` :
       `${icon("lock")} ${names[w-1]} ${Kana.starsIn(save,w-1)} / ${Worlds[w].stars} 星`;
-    return `<div class="shelf"><strong>${regions[w]}</strong><small>${caption}</small></div>
+    return `<div class="shelf"><strong>${String(w+1).padStart(2,"0")} · ${regions[w]}</strong><small>${caption}</small></div>
       <div class="stockList gifts">${group.map(card).join("")}</div>`;
   }
   function journal(){
@@ -81,8 +81,9 @@ const Shop = (() => {
   function browse(n){
     tab=n;
     selectedId=null;
+    const size=2,start=region-region%size;
     const content=tab===0?`<div class="stockList">${Kana.outfits.map(card).join("")}</div>`:
-      tab===1?regions.map((_,w)=>shelf(w)).join(""):journal();
+      tab===1?chapterNav(start,size,"shelfPage")+regions.slice(start,start+size).map((_,i)=>shelf(start+i)).join(""):journal();
     show("store",header()+`<div class="tabs">${labels.map((name,j)=>button("storeTab",name,tab===j?"on":"",`data-id="${j}" aria-pressed="${tab===j}"`)).join("")}</div>`+content);
   }
   function view(id) {
@@ -90,6 +91,7 @@ const Shop = (() => {
     if(!item || !available(item)) return browse(tab);
     selectedId=id;
     const have=owned(item), worn=save.outfit===id, gift=!!item.word;
+    if(gift)region=item.world;
     const missing=item.price-save.coins;
     let action;
     if(!have) action=missing>0?button("purchase","还差 "+missing+" Coin","primary","disabled"):
@@ -121,6 +123,7 @@ const Shop = (() => {
     if(memoryOnly)toast("无法自动保存，请导出存档");
   }
   const actions={
+    shelfPage:start=>{region=start;browse(1)},
     shop:open,storeTab:browse,viewItem:(_,el)=>view(el.dataset.item),backStore:()=>browse(tab),
     purchase:()=>commit(true),wear:()=>commit(false),albumPage:delta=>{region+=delta;browse(2)},
     album:()=>{region=Kana.goods.find(g=>g.id===selectedId).world;browse(2)}
