@@ -667,3 +667,70 @@ h2 .crown{width:1.16em;height:1.16em;vertical-align:-.14em}
 }
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{animation:none!important;transition:none!important}}
 
+
+/* Snow town and sentence practice */
+.winter .scene,.destination.w3,.towerBanner.w3,.previewArt.w3:before{background-image:url(winter.webp)}
+.w3 .journalHead:before{background-image:linear-gradient(#14235833,#223774ab),url(winter.webp)}
+.winter .world{left:27%;top:8%}
+.winter h1{color:#fffef2;font-size:3.7em;text-shadow:0 3px #2b447c,0 0 18px #23366e}
+.winter h1 span{background:#effaff;text-shadow:none;-webkit-text-stroke:0;font-family:"Yu Gothic","Microsoft YaHei",sans-serif}
+.winter .locked .disc{background:linear-gradient(#6b93c5,#3b5496)}
+.winter .boss.locked .disc{background:linear-gradient(#766baa,#423877)}
+.winter #petals i{width:8px;height:8px;background:white;border-radius:50%;box-shadow:0 0 7px #fff9}
+.winter #towerGate{color:#254f86;background:#effaff;box-shadow:0 4px #7fa3d4,0 7px 16px #19295755}
+.winter #towerGate:hover{background:#d5f0ff}
+.winter #towerGate small{color:#49639d}
+.worlds .destination{padding-block:12px;margin-top:13px}
+.worlds .destination strong{margin-block:2px 4px}
+.verbNote{display:block;color:#715343;font-size:12px;margin-top:5px}
+.grammarStudy{width:min(500px,95vw);padding:25px}
+.grammarStudy h2{font-size:23px}
+.grammarRule,.grammarExample{background:#e6f2fc;border:1px solid #cde4fa;padding:17px;border-radius:17px}
+.grammarRule{margin:16px 0 12px}
+.grammarRule strong{color:#284e87;font-size:19px}
+.grammarRule p{color:#425c77;margin:8px 0 0;font-size:15px}
+.grammarTabs button.chosen{background:#386998}
+.grammarExample{background:#fff1db;border-color:#f5dbad;margin-bottom:12px}
+.grammarExample div{font-size:clamp(19px,4vw,24px);font-weight:700;line-height:2.1}
+.grammarExample mark{background:#ffdb9b;color:#a43a20;padding:0 2px;border-radius:5px}
+.grammarExample rt{color:#465e7c;font-weight:500}
+.grammarExample span{color:#875135;display:block;margin-top:5px}
+.grammarNav button{font-size:14px;padding:8px 1px}
+.advancedPlay.play #question.grammarQuestion .prompt{height:auto;min-height:48px;font-size:clamp(21px,3.4vw,29px);line-height:1.45;margin:18px 0 8px}
+.grammarQuestion .cue{font-size:17px;color:#36689c;font-weight:600}
+.grammarQuestion .options{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.advancedPlay.play #question.grammarQuestion .options button{font-size:clamp(15px,2.1vw,19px);min-height:72px;height:auto;padding:16px 6px 9px;line-height:1.4;white-space:normal;text-wrap:balance}
+.grammarQuestion #hint{margin:8px 0 18px}
+@media(max-aspect-ratio:4/5),(max-width:660px){
+ .winter .scene{background-image:url(winter-mobile.webp)}
+ .winter .world{left:31%;top:7%}
+ .winter h1{font-size:3em}
+ .worlds .destination{padding:10px 12px;margin-top:11px}
+ .grammarStudy{padding:20px 13px 14px}
+ .grammarStudy h2{font-size:18px}
+ .grammarNav button{font-size:12px}
+ .grammarRule,.grammarExample{padding:10px 6px}
+ .grammarRule strong{font-size:16px}
+ .grammarRule p{font-size:13px;line-height:1.55}
+ .grammarStudy .actions button{font-size:14px}
+ .grammarExample div{font-size:18px}
+ .grammarQuestion .options{gap:10px}
+ .advancedPlay.play #question.grammarQuestion .options button{font-size:15px;min-height:62px;padding:14px 4px 6px;line-height:1.32}
+ .grammarQuestion .cue{font-size:15px}
+}
+@media(max-height:650px){
+ .worlds .destination{padding-block:7px;margin-top:10px}
+ .worlds .destination strong{font-size:18px;margin-block:2px}
+ .worlds h2{font-size:22px}
+ .advancedPlay.play #question.grammarQuestion .prompt{min-height:34px;font-size:19px;margin:9px 0 5px}
+ .grammarQuestion #hint{font-size:13px;margin:6px 0 10px}
+ .play:has(.grammarQuestion) .stats{margin-block:12px}
+ .advancedPlay.play #question.grammarQuestion .options button{font-size:14px;min-height:54px;padding:14px 3px 5px}
+ .grammarStudy .actions button{padding-block:9px}
+}
+@media(max-width:370px){
+ .grammarQuestion .options{gap:8px}
+ .grammarNav{padding:3px}
+ .grammarNav button{font-size:11px}
+}
+

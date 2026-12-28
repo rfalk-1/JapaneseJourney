@@ -60,6 +60,10 @@ const Shop = (() => {
      <path fill="none" stroke="#ffdb88" stroke-dasharray="3 5" d="M33 41L45 28H67L79 41V84H33Z"/>
      <path fill="none" stroke="#805138" stroke-width="7" d="M56 35C18 13 67 1 56 35C97 10 48 5 56 35L43 46M56 35L69 46"/>
      <path fill="none" stroke="#ffda66" stroke-width="4" d="M56 35C18 13 67 1 56 35C97 10 48 5 56 35L43 46M56 35L69 46"/>`+flower(56,64,15,"#ffe1b8"),
+    snow:`<g stroke="#2380b8" stroke-width="5">${Array.from({length:6},(_,j)=>`<path transform="rotate(${60*j} 56 48)" d="M56 48V7M45 16L56 27 67 16"/>`).join("")}</g><circle cx="56" cy="48" r="10" fill="#fff"/>`,
+    starry:`<path d="M56 5L69 33 101 37 78 59 83 89 56 74 29 89 34 59 11 37 43 33Z" fill="#ffbd38"/><path d="M34 42L48 40 55 26" stroke="#fff9cd" stroke-width="6"/>`,
+    moon:`<circle cx="56" cy="48" r="42" fill="#364679"/><path d="M62 14A34 34 0 1 0 88 58Q41 61 62 14" fill="#ffde7e"/><path d="M74 17L79 28 89 33 79 37 75 47 70 37 60 33 70 28Z" fill="#fff6b4"/>`,
+    clock:`<circle cx="56" cy="48" r="42" fill="#c25646"/><circle cx="56" cy="48" r="34" fill="#fff3cf"/><path d="M56 19V24M56 72V77M27 48H32M80 48H85M40 37L56 48 69 30" stroke-width="5"/><circle cx="56" cy="48" r="4" fill="#fb7655"/>`,
     fish:`<path stroke="#77c5ca" fill="#d4f4f5" d="M8 55Q8 16 54 16T104 55T54 90T8 55Z"/>
      <path fill="#ff9462" d="M66 50Q106 12 97 46L90 53Q105 82 86 76L65 61Z"/>
      <path fill="#ff5b41" d="M21 53Q24 32 48 34L63 22Q71 28 65 38Q81 54 61 67T27 65Z"/>
@@ -79,7 +83,7 @@ const Shop = (() => {
   const picture = item=>item.word ? `<svg class="souvenirArt" viewBox="0 0 112 96" fill="none" stroke="#5d4050" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${pictures[item.id]}</svg>`:pet(item.id);
   let tab=0, region=0, selectedId=null;
   const labels=["小猫装扮","纪念品","旅行手帐"];
-  const regions=["春日富士","夏日祭","秋日京都"];
+  const regions=["春日富士","夏日祭","秋日京都","冬日雪町"];
   const owned=item=>Kana.owns(save,item.id);
   const available=item=>Kana.unlocked(save,item.world??0);
   const price=n=>`<span class="shopPrice">${icon("coin")}${n.toLocaleString()}</span>`;
@@ -93,7 +97,7 @@ const Shop = (() => {
     const worn = item.id===save.outfit;
     const state = worn ? icon("yes")+"穿戴中" : owned(item)? (item.word?"已收录":"已拥有") :
       !available(item)?icon("lock"):price(item.price);
-    return button("viewItem",`<span class="displayArt" style="--tint:${item.tint??["#fce9db","#e7e8fb","#ffebc2"][item.world]}">${picture(item)}</span>
+    return button("viewItem",`<span class="displayArt" style="--tint:${item.tint??["#fce9db","#e7e8fb","#ffebc2","#d5ebff"][item.world]}">${picture(item)}</span>
       <strong>${item.name}</strong><small>${state}</small>`,"stock"+(worn?" worn":"")+(owned(item)?" collected":""),
       `data-item="${item.id}" ${available(item)?"":"disabled"}`);
   }

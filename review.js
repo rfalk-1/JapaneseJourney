@@ -6,18 +6,18 @@ const Review=(()=>{
   function entry(){
     const open=!!save.autumn.length;
     const status=!open?"通关 3-1 解锁":done()?"今日已完成":money(rewards.review);
-    return button("reviewIntro",icon("book")+"每日背词"+`<span>${status}</span>`+icon(open?"right":"lock"),
+    return button("reviewIntro",icon("book")+"背单词"+`<span>${status}</span>`+icon(open?"right":"lock"),
       "reviewEntry",open?"":"disabled");
   }
   function intro(){
     refresh();
     const n=Math.min(20,Kana.learned(save).length);
     if(!n)return daily();
-    show("reviewIntro",`<h2 id="heading">每日背词</h2>
+    show("reviewIntro",`<h2 id="heading">背单词</h2>
       <div class="reviewGoal"><b>${n}</b> 个已学词　·　每题 5 秒</div>
       <p>答错或超时会停下来显示答案。<br>错词稍后重练，全部答对即可完成。</p>
       <div class="sum">${done()?"今日已领取奖励":"每日首次完成 "+money(rewards.review)+" Coin"}</div>
-      ${button("reviewStart",(done()?"再练一轮":"开始背词")+icon("right"),"primary","data-focus")}`);
+      ${button("reviewStart",(done()?"再练一轮":"开始背单词")+icon("right"),"primary","data-focus")}`);
   }
   function makeQuestion(word,mode){
     if(mode==="build" && word.kana.length<=4){
@@ -35,7 +35,7 @@ const Review=(()=>{
     const modes=Kana.shuffle(["meaning","read","listen","translate","build"]);
     const items=deck.map((word,i)=>makeQuestion(word,modes[i%modes.length]));
     run={review:true,deck,items,index:0,errors:0,missed:new Set(),waiting:false};
-    show("play",`<div class="kicker" id="heading">每日背词</div>
+    show("play",`<div class="kicker" id="heading">背单词</div>
       <div class="stats">
         <div><div class="counts"><strong id="counter"></strong><span id="faults"></span></div>
           <div class="bar"><div></div></div></div>
@@ -109,7 +109,7 @@ const Review=(()=>{
   }
   function reset(){
     closePanel();
-    toast("存档已更改，请重新开始背词");
+    toast("存档已更改，请重新开始背单词");
   }
   function finish(){
     refresh();
@@ -120,7 +120,7 @@ const Review=(()=>{
     clearRun();
     persist();
     const corrections=deck.filter(w=>missed.has(w.word)).map(w=>w.word+" · "+w.kana+" · "+w.meaning);
-    show("reviewEnd",`<h2 id="heading">背词完成</h2>
+    show("reviewEnd",`<h2 id="heading">背单词完成</h2>
       <p>已答对 ${deck.length} 个词　·　错误 ${errors} 次</p>
       ${corrections.length?`<b>明天优先复习</b><p class="missed">${corrections.join("<br>")}</p>`:""}
       <div class="sum">${gain?money(gain)+" Coin":"今日奖励已领取"}</div>

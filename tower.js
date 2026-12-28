@@ -105,6 +105,7 @@ const Tower = (() => {
     return words.map((w,i)=>Festival.wordQuestion(w,cycle[i%cycle.length],n>=5?6:4,all,shuffle));
   }
   function theme(n){
+    if(world===3)return n>10?"短语辨误 · "+(n-5)+" 组":Winter.themes[n-1];
     if(world===2)return n>10?"词义辨误 · "+(n-5)+" 组":
       ["数字时间","日历与人称","生活词汇","听音辨义","六选一","动词辨析","综合听辨","词义速选","长词听辨","综合词汇"][n-1];
     if(n>10)return (world?"词汇辨误":"混排辨误")+" · "+(n-5)+" 组";
@@ -113,6 +114,10 @@ const Tower = (() => {
     return course[n-1];
   }
   function emblem(){
+    if(world===3)return `<svg class="towerIcon" viewBox="0 0 100 100" aria-hidden="true" fill="none" stroke-linecap="round">
+      <circle cx="50" cy="50" r="46" fill="#4378c3" stroke="#234e92" stroke-width="3"/>
+      <g stroke="#e4ffff" stroke-width="6">${Array.from({length:6},(_,j)=>`<path transform="rotate(${60*j} 50 50)" d="M50 50V12M40 19L50 29 60 19"/>`).join("")}</g>
+      <path fill="#ffca5b" stroke="#fff" stroke-width="3" d="M50 32L65 41V59L50 68 35 59V41Z"/></svg>`;
     if(world===2)return `<svg class="towerIcon maple" viewBox="0 0 100 100" stroke="#983726" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
       <path fill="#f65522" d="M50 4L61 39 84 18 73 49 96 43 75 67 85 75 54 73 50 85 46 73 15 75 26 67 4 43 28 49 16 18 40 39Z"/>
       <path fill="#ff902e" stroke="none" d="M50 11V71L38 51 24 30 42 44Z"/>
@@ -161,7 +166,7 @@ const Tower = (() => {
   }
   function begin(){
     refresh();
-    if(world && typeof SpeechClips==="undefined")return toast("请等待真人录音加载完成");
+    if(world && world!==3 && typeof SpeechClips==="undefined")return toast("请等待真人录音加载完成");
     clearRun();
     run={tower:true,region:world,floor:1,hp:lives,gain:0,missed:[],index:0,tier:0};
     show("play",`<div class="towerTitle" id="heading"></div>
@@ -174,7 +179,7 @@ const Tower = (() => {
   function next(){
     const tier=Math.ceil(run.floor/5);
     if(run.tier!==tier){
-      run.items=world===2?(tier>10?spotError(tier,false,true):Kyoto.challenge(tier,shuffle)):
+      run.items=world===3?Winter.challenge(tier,shuffle):world===2?(tier>10?spotError(tier,false,true):Kyoto.challenge(tier,shuffle)):
         world?advanced(tier):basic(tier);
       run.index=0;
       run.tier=tier;
@@ -186,7 +191,7 @@ const Tower = (() => {
       stopVoice();
       const area=$("#question");
       area.className="spotError";
-      area.innerHTML=`<p id="hint" role="status">找出唯一${world===2?"词义":"读音"}错误的一组</p>
+      area.innerHTML=`<p id="hint" role="status">找出唯一${world>=2?"词义":"读音"}错误的一组</p>
         <div class="options">${q.pairs.map((p,j)=>button("answer",
           `<small>${j+1}</small><span lang="ja">${p.text}</span><b>${p.reading}</b>`,"",`data-id="${j}"`)).join("")}</div>`;
       panel.scrollTop=0;
@@ -196,6 +201,7 @@ const Tower = (() => {
       return;
     }
     question();
+    if(q.grammar)return;
     // Long mixed-script choices must fit even in the narrowest two-column view.
     for(const selector of [".prompt",".options button"]){
       const group=[...panel.querySelectorAll(selector)];
