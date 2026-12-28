@@ -27,7 +27,8 @@ const icons = {
 const icon = name => `<svg aria-hidden="true" class="icon ${name}" viewBox="0 0 24 24">${icons[name]}</svg>`;
 const button = (action,label,cls="",extra="") => `<button class="${cls}" data-act="${action}" ${extra}>${label}</button>`;
 const money = n => `<b class="money">${icon("coin")}+${n}</b>`;
-const levelCode = i => `${world+1}-${i+1}`;
+const chapterCode = w => String(w).padStart(2,"0");
+const levelCode = (i,w=world) => `${w}-${i+1}`;
 const seconds = ms => (Math.ceil(ms / 100) / 10).toFixed(1) + " s";
 let toastTimer, memoryOnly = false, raw = null;
 let save = Kana.fresh();
@@ -125,8 +126,8 @@ function toolbar() {
 function chapterNav(start,size,action){
   if(Worlds.length<=size)return "";
   const options=Array.from({length:Math.ceil(Worlds.length/size)},(_,i)=>{
-    const first=i*size,last=Math.min(first+size,Worlds.length);
-    const range=first+1===last?last:`${first+1} – ${last}`;
+    const first=i*size,last=Math.min(first+size,Worlds.length)-1;
+    const range=first===last?last:`${first} – ${last}`;
     return `<option value="${first}" ${first===start?"selected":""}>第 ${range} 章</option>`;
   }).join("");
   const arrow=(direction,target,disabled,label)=>button(action,icon(direction),"",
@@ -143,17 +144,17 @@ function worlds(){
 }
 function chapterGroup(start){
   const unlocked=Worlds.filter((_,w)=>Kana.unlocked(save,w)).length;
-  const cards=Worlds.slice(start,start+chapterBatch).map(({id,name,region,stars},i)=>{
+  const cards=Worlds.slice(start,start+chapterBatch).map(({name,region,stars},i)=>{
     const w=start+i, open=Kana.unlocked(save,w), current=w===world;
     const count=Kana.courses[w].length, earned=Kana.starsIn(save,w), passed=Kana.worldRecords(save,w).length;
     const info=open ? `<span>${icon("star")}${earned}/${count*3}</span><span>${icon("flag")}${passed}/${count}</span>` :
-      `第 ${w} 章 ${Kana.starsIn(save,w-1)} / ${stars} 星`;
+      `第 ${w-1} 章 ${Kana.starsIn(save,w-1)} / ${stars} 星`;
     const label=open ? `${earned} 星，共 ${count*3} 星，通关 ${passed} / ${count}` :
-      `第 ${w} 章获得 ${stars} 星解锁，已有 ${Kana.starsIn(save,w-1)} 星`;
+      `第 ${w-1} 章获得 ${stars} 星解锁，已有 ${Kana.starsIn(save,w-1)} 星`;
     const status=current?'<em>当前</em>':!open?icon("lock"):earned===count*3?icon("crown"):icon("right");
-    return button("switch",`<span class="chapterArt"><b>${String(id).padStart(2,"0")}</b>${region}</span>
+    return button("switch",`<span class="chapterArt"><b>${chapterCode(w)}</b>${region}</span>
       <strong>${name}${status}</strong><span class="chapterInfo">${info}</span>`,
-      "destination w"+w+(current?" here":""),`data-id="${w}" aria-label="第 ${id} 章 ${name}，${region}，${label}" ${current?'aria-current="true"':open?"":"disabled"}`);
+      "destination w"+w+(current?" here":""),`data-id="${w}" aria-label="第 ${w} 章 ${name}，${region}，${label}" ${current?'aria-current="true"':open?"":"disabled"}`);
   }).join("");
   show("worlds",`<header class="chapterHead"><h2 id="heading">选择章节</h2>
     <small>已解锁 ${unlocked} / ${Worlds.length}</small></header>
@@ -184,8 +185,8 @@ function drawMap() {
   const pages=config.course().pages;
   document.title="日语之旅 · "+config.name;
   $("#map").className=config.theme+" w"+world;
-  $("#map").setAttribute("aria-label","第"+(world+1)+"章 "+names[world]);
-  $(".ribbon").innerHTML="CHAPTER "+String(world+1).padStart(2,"0")+" "+icon("right");
+  $("#map").setAttribute("aria-label","第"+world+"章 "+names[world]);
+  $(".ribbon").innerHTML="CHAPTER "+chapterCode(world)+" "+icon("right");
   $("h1").innerHTML=names[world]+`<span lang="ja">${config.stamp}</span>`;
   $("#total").innerHTML = `${icon("star")}<b>${Kana.starsIn(save,world)}</b><small>/ ${stages.length*3}</small><i></i>${icon("flag")}<b>${records().length}</b><small>/ ${stages.length}</small>`;
   const marker = Math.min(records().length,(page+1)*perPage-1);
@@ -244,7 +245,7 @@ function preview(i) {
     <div class="goals">${conditions(s).map((text,j)=>`<div>${icon("star")}${text}
     ${record?.stars[j]?'<small>已获得</small>':money(rewards.star)}</div>`).join("")}</div>
     ${record?`<p>${record.bestErrors!=null?"最少错误 "+record.bestErrors+" 次":"旧版成绩已保留"}　·　再次通关 +${rewards.repeat} Coin</p>`:""}
-    ${s.vocab && !s.review && s.pool[0].group?'<p class="verbTip">本章只记词典形和词义。第四章先学基本句型，第五章再学动词分类和变形。</p>':""}
+    ${s.vocab && !s.review && s.pool[0].group?'<p class="verbTip">本章只记词典形和词义。第三章先学基本句型，第四章再学动词分类和变形。</p>':""}
     <div class="actions">${s.review?"":button("study",icon("book")+"先学习","secondary",'data-id="0"')}
     ${button("play","开始挑战"+icon("right"),"primary","data-focus")}</div>`);
 }
@@ -476,7 +477,7 @@ function finish() {
     ${missed.size?`<p class="missed">再记一遍　${[...missed].join(s.boss?"<br>":"　")}</p>`:""}
     <div class="sum">${money(gain)} Coin</div>
     ${gift?`<p class="giftNotice">${icon("bag")} 商店已解锁「${gift.name}」</p>`:""}
-    ${unlocked?button("switch",`第${"一二三四五六七八九十"[dest]??dest+1}章已解锁 · 前往${Worlds[dest].region}`+icon("right"),"unlocked",`data-id="${dest}"`):""}
+    ${unlocked?button("switch",`第${dest}章已解锁 · 前往${Worlds[dest].region}`+icon("right"),"unlocked",`data-id="${dest}"`):""}
     <div class="actions">${button("play","再来一次","secondary")}${button(next?"continue":"close",next?"下一关":"回到地图","primary","data-focus")}</div>`);
 }
 function daily() {

@@ -63,7 +63,7 @@ const Shop = (() => {
     const group=Kana.souvenirs.filter(i=>i.world===w), open=Kana.unlocked(save,w);
     const caption=open ? `本章 ${Kana.starsIn(save,w)} 星 · 已收录 ${group.filter(owned).length} / ${group.length}` :
       `${icon("lock")} ${names[w-1]} ${Kana.starsIn(save,w-1)} / ${Worlds[w].stars} 星`;
-    return `<div class="shelf"><strong>${String(w+1).padStart(2,"0")} · ${regions[w]}</strong><small>${caption}</small></div>
+    return `<div class="shelf"><strong>${chapterCode(w)} · ${regions[w]}</strong><small>${caption}</small></div>
       <div class="stockList gifts">${group.map(card).join("")}</div>`;
   }
   function journal(){

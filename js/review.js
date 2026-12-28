@@ -7,7 +7,7 @@ const Review=(()=>{
   const done=()=>save.review.last && save.review.last>=day();
   function entry(){
     const open=!!Kana.worldRecords(save,2).length;
-    const status=!open?"通关 3-1 解锁":done()?"今日已完成":money(rewards.review);
+    const status=!open?`通关 ${levelCode(0,2)} 解锁`:done()?"今日已完成":money(rewards.review);
     return button("reviewIntro",icon("book")+"背单词"+`<span>${status}</span>`+icon(open?"right":"lock"),
       "reviewEntry",open?"":"disabled");
   }

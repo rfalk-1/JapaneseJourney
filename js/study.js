@@ -50,7 +50,7 @@ function vocabulary(i,pos,manual){
     ${button("guide",pitchMark(w.pitch),"pitchLink",`data-id="0" aria-label="查看 ${w.pitch} 型音调说明"`)}
     ${button("listen",icon("speaker"),"listen",`data-clip="${w.clip}" aria-label="播放${w.word}"`)}</div>
     <div class="wordMeaning">${w.roman}　·　${w.meaning}</div>
-    ${w.group?button("guide",w.group+"动词　词典形"+icon("right"),"verbLink",'data-id="2"')+'<small class="verbNote">先记词义，第五章再学分类和变形</small>':""}
+    ${w.group?button("guide",w.group+"动词　词典形"+icon("right"),"verbLink",'data-id="2"')+'<small class="verbNote">先记词义，第四章再学分类和变形</small>':""}
     <div class="wordExample"><b lang="ja">${w.example}</b><br>${w.translation}</div></div>
     <div class="actions">${button(manual?"dictionary":"backToLevel",manual?"返回手册":"返回关卡","secondary",`data-id="${Math.floor(i/6)}"`)}
     ${pos<6?pick(pos+1,"下一个"+icon("right"),"primary"):manual?pick(0,"重新学习","primary"):button("play","开始挑战"+icon("right"),"primary")}</div>
@@ -91,7 +91,7 @@ function pitchExamples(){
     <small>「水」和「夢」单读都是低→高，接上「が」就能听出区别。① 从高开始，其他多拍词通常先低后高。</small>`;
 }
 function verbLesson(w){
-  return `<p>词典里查到的基本形式叫<b>词典形</b>。这里仅供预习，动词分类和变形从第五章开始学。</p>
+  return `<p>词典里查到的基本形式叫<b>词典形</b>。这里仅供预习，动词分类和变形从第四章开始学。</p>
     <div class="guideExample"><b>${w.group}动词</b>
       <strong lang="ja">${w.word} → ${w.polite}</strong>
       <span lang="ja">${w.kana} → ${w.politeKana}</span></div>
