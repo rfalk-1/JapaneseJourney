@@ -17,7 +17,10 @@ const Worlds=[
     errorTitle:"短语辨误",errorKind:"词义"},
   {id:5,name:"动词入门",region:"晴空海岸",stamp:"海岸",theme:"coast",tint:"#d7f4e7",stars:36,
     course:()=>Coast,book:"动词手册",openBook:p=>grammarBook(p),
-    errorTitle:"变形辨误",errorKind:"ます系列变形",pairClass:"verbPairs"}
+    errorTitle:"变形辨误",errorKind:"ます系列变形",pairClass:"verbPairs"},
+  {id:6,name:"日常行动",region:"暮色东京",stamp:"東京",theme:"tokyo",tint:"#fde0cc",stars:36,
+    course:()=>Tokyo,book:"助词手册",openBook:p=>grammarBook(p),
+    errorTitle:"短语辨误",errorKind:"短语释义",pairClass:"verbPairs"}
 ];
 Worlds.forEach((entry,index)=>{
   if(entry.id!==index+1)throw Error("世界编号不连续");
