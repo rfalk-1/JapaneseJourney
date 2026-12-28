@@ -567,7 +567,40 @@ h2 .crown{width:1.16em;height:1.16em;vertical-align:-.14em}
 .wordPaper>strong{display:block;line-height:1.4;font-size:clamp(36px,8vw,48px)}
 .wordMeaning{margin-top:6px;color:#7d4229;font-weight:650;font-size:18px}
 .pronunciation{display:flex;justify-content:center;align-items:center;gap:8px;font-size:20px}
-.pronunciation span{font-family:"Segoe UI Symbol",sans-serif;color:#af411d}
+.pitchLink,.verbLink{border-radius:18px;background:#ffe2b7;color:#913a16;font-size:14px;padding:5px 10px}
+.pitchLink{font-size:16px;min-height:34px}
+.verbLink{gap:4px;margin-top:8px}
+.verbLink svg{width:14px}
+.pitchLink:hover,.verbLink:hover{background:#ffd292}
+.wordStudy .credit button{color:#107368;text-decoration:underline;text-underline-offset:3px}
+.verbTip{margin:-6px 0 9px;color:#8c431f}
+.guide{width:min(475px,95vw);padding:23px 25px 20px}
+.guide h2{font-size:22px}
+.guide p,.guide small{text-align:left;line-height:1.7;display:block;color:#435873;margin:13px 0}
+.guide small{font-size:13px}
+.guide p b,.pitchRow div,.guideExample b{color:#973c1b}
+.guideExample{background:#fff1d6;border:1px solid #f8dfb3;border-radius:16px;padding:12px;display:grid;justify-items:center;gap:8px;font-size:15px}
+.guideExample>div{display:flex;align-items:center;justify-content:center;gap:12px;font-weight:bold}
+.guideExample strong{font-size:22px}
+.pitchGraph{display:block;max-width:100%;height:auto}
+.pitchRow{display:flex;align-items:center;justify-content:space-between;border-top:1px dashed #deceab;padding:7px 15px;gap:6px}
+.pitchRow div{white-space:nowrap;font-size:15px;font-weight:bold}
+.pitchRow strong{color:var(--ink);font-size:19px}
+@media(max-width:450px),(max-height:680px){
+ .guide{padding:16px 13px;font-size:14px}
+ .guide h2{font-size:19px}
+ .guide p,.guide small{line-height:1.55;font-size:13px;margin:9px 0}
+ .guide .tabs{margin:10px 0}
+ .guide .tabs button{padding:7px 0}
+ .guide .secondary{padding:8px;font-size:15px;margin:3px 0}
+ .guideExample{gap:4px;padding:7px}
+ .guideExample strong{font-size:18px}
+ .pitchRow{padding:4px 9px}
+ .pitchRow .pitchGraph{height:46px;width:auto}
+ .pitchRow div{font-size:13px}
+ .pitchRow strong{font-size:16px}
+ .verbLink,.verbTip{font-size:12px}
+}
 .pronunciation .listen{font-size:16px}
 .wordExample{border-top:1px dashed #dcb381;margin:18px 6px 0;padding-top:12px;line-height:1.8;color:#606e82;font-size:15px}
 .wordExample b{font-size:18px;color:var(--ink)}

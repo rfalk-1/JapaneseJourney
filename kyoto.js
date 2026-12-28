@@ -184,6 +184,23 @@ const Kyoto = (() => {
     const [word,kana,roman,pitch,meaning,example,translation]=line.split(" ");
     return {word,kana,roman,pitch:Number(pitch),meaning,example,translation,clip:word==="明日"?"あした":word};
   }));
+  // Only dictionary forms are quizzed. Keep the polite forms as study aids.
+  const ichidan=new Set("出る 食べる 寝る 起きる 見る 信じる 忘れる 考える 覚える 助ける 伝える 生きる".split(" "));
+  const iRow={"う":"い","く":"き","ぐ":"ぎ","す":"し","つ":"ち","ぬ":"に","ぶ":"び","む":"み","る":"り"};
+  for(const w of lessons.slice(11,16).flat()){
+    const irregular=w.word==="来る", regularOne=ichidan.has(w.word);
+    w.group=irregular?"三类 · カ变":regularOne?"二类 · 一段":"一类 · 五段";
+    const ending=regularOne?"":iRow[w.kana.at(-1)];
+    w.polite=irregular?"来ます":w.word.slice(0,-1)+ending+"ます";
+    w.politeKana=irregular?"きます":w.kana.slice(0,-1)+ending+"ます";
+  }
+  function accent(w){
+    const beats=w.kana.match(/.[ゃゅょぁぃぅぇぉ]?/gu);
+    const n=w.pitch;
+    const type=n===0?"平板型":n===1?"头高型":n===beats.length?"尾高型":"中高型";
+    const high=beats.map((_,i)=>n===1?i===0:i>0 && (n===0 || i<n));
+    return {beats,high,type};
+  }
   const all=lessons.flat();
   const stages=titles.map((title,i)=>{
     const boss=i===11 || i===23;
@@ -265,6 +282,6 @@ const Kyoto = (() => {
     const words=tier>=9?pool.filter(w=>w.kana.length>=4):pool;
     return words.slice(0,9).map((w,i)=>ask(w,modes[i%modes.length],tier>=5?6:4,pool,shuffle));
   }
-  return {stages,pages,all,questions,challenge,drawings,illustration};
+  return {stages,pages,all,questions,challenge,drawings,illustration,accent};
 })();
 if(typeof module!=="undefined")module.exports=Kyoto;
