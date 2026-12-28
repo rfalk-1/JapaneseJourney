@@ -1,0 +1,15 @@
+*{box-sizing:border-box}
+:root{
+  --ink:#223853;--quiet:#62768a;--red:#f15343;--cream:#fffdf4;--gold:#ffbe23;
+  --head:clamp(66px,8.6vh,84px);
+  --size:clamp(64px,min(6.1vw,10vh),112px);
+  font-family:"Segoe UI","Microsoft YaHei","PingFang SC",system-ui,sans-serif;
+  background:#a2d87c;color:var(--ink)
+}
+body,h1,h2,h3,p{margin:0}
+button{background:none;border:0;color:inherit;font:inherit;font-weight:700;cursor:pointer;padding:0;display:inline-flex;justify-content:center;align-items:center;gap:9px;touch-action:manipulation;transition:transform .16s,background .16s,color .16s;-webkit-tap-highlight-color:transparent}
+button:disabled{cursor:default}
+button:focus-visible{outline:3px solid #1768bc;outline-offset:4px}
+button:active:not(:disabled){transform:translateY(2px)}
+.icon{width:1.36em;height:1.36em;stroke:currentColor;stroke-width:1.95;stroke-linejoin:round;stroke-linecap:round;fill:none;flex:none;vertical-align:middle}
+.star{color:var(--gold);stroke:#e99720;stroke-width:1.5}

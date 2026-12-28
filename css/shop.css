@@ -1,0 +1,90 @@
+/* Travel shop */
+#tools .balance{width:auto;height:38px;gap:7px;padding:4px 11px 4px 5px;white-space:nowrap}
+#tools .balance .bag{width:1.12em;height:1.12em;color:#a86518}
+#tools .balance:hover{border-color:#ffb841;background:#ffeaba}
+.store,.storeDetail{padding:21px 25px 25px;width:min(566px,95vw)}
+.storeDetail{width:min(432px,95vw)}
+.shopHead,.shelf,.shopPrice,.stock small,.journalHead,.cost,.entry>div{display:flex;align-items:center}
+.shopHead{gap:12px;padding-right:36px;justify-content:space-between;min-height:34px}
+.shopHead h2{font-size:23px;letter-spacing:.03em}
+.shopPrice{justify-content:center;color:#935410;gap:5px;line-height:1.45;font-weight:800}
+.shopHead .shopPrice{background:#ffefca;border:1px solid #f6d696;padding:3px 11px 3px 6px;border-radius:40px}
+.store .tabs{margin:18px 0}
+.store .tabs button{min-height:36px}
+.stockList{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:13px}
+.stock,.stamp{display:flex;flex-direction:column;gap:3px;padding:6px 6px 9px;border:2px solid #ebe6d7;border-radius:18px;background:#fff;box-shadow:0 3px #e9e3d1}
+.stock .displayArt{position:relative;display:grid;place-items:center;width:100%;height:clamp(84px,14vh,130px);border-radius:12px;background:radial-gradient(circle,#ffffffab 1px,transparent 1.6px) 0 0/14px 14px,var(--tint);overflow:hidden;margin-bottom:5px}
+.stock .displayArt:before{content:"";position:absolute;bottom:5%;width:60%;height:11%;border-radius:50%;background:#643c481c}
+.stock .pet{height:88%;max-width:100%}
+.stock small{height:22px;justify-content:center;gap:3px;font-size:14px}
+.stock.worn{border-color:#1b9b88;box-shadow:0 3px #12836f}
+.stock.collected small{color:#127b71}
+.stock.worn .yes{width:16px;stroke-width:3}
+.stock:disabled{opacity:.62;filter:grayscale(.55)}
+.stock:disabled small{color:#64778b}
+.stockList.gifts{grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.gifts .displayArt{height:clamp(60px,10vh,94px)}
+.souvenirArt{position:relative;width:100%;height:100%;display:block}
+.gifts .souvenirArt{position:absolute;width:88%;height:88%}
+.shelf{justify-content:space-between;margin:19px 0 9px}
+.shelf small{color:var(--quiet);font-weight:bold}
+.shelf .lock,.stamp .lock{height:1em;vertical-align:-.1em}
+.journal{background:#f2eddd;border-radius:18px;overflow:hidden}
+.journalHead,.previewArt{position:relative;isolation:isolate}
+.journalHead{justify-content:space-between;padding:14px 16px;color:white;text-shadow:0 1px 3px #17274785}
+.journalHead:before,.previewArt:before{content:"";position:absolute;z-index:-1;inset:0;background:linear-gradient(#17365369,#183953a6),var(--map) center 41% / cover}
+.journalHead strong{font-size:20px;letter-spacing:.1em}
+.journalHead small{display:block;margin-top:4px}
+.journalHead button{background:#fffef1;color:var(--ink);width:36px;height:36px;border-radius:50%}
+.journalHead button:disabled{opacity:.35}
+.stamps{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;padding:18px}
+.stamp{position:relative;background:#faf6ed;border:2px dashed #d9cdb5;padding:9px;box-shadow:none;color:#68727e}
+.stamp .souvenirArt{height:clamp(64px,12vh,110px);max-width:130px}
+.stamp:not(.stamped) .souvenirArt{filter:grayscale(1);opacity:.23}
+.stamp.stamped{background:#fffef8;border:2px solid white;color:#24405b;box-shadow:0 3px #ddcfb1}
+.stamp.stamped:after{content:"済";position:absolute;right:9px;top:9px;border:2px solid #ee7265;color:#d94c43;border-radius:50%;transform:rotate(14deg);font:700 16px/1.5 serif;width:24px}
+.stamp small{font-weight:500}
+.previewArt{display:grid;place-items:center;border-radius:18px;overflow:hidden;height:clamp(145px,25dvh,208px);margin:16px 0}
+.previewArt:before{filter:blur(1px);inset:-4px;background-position:center 45%;background-image:var(--map)}
+.previewArt .pet,.previewArt .souvenirArt{height:74%;position:absolute;filter:drop-shadow(0 4px 2px #372d455e)}
+.previewArt .souvenirArt{background:#fffdf4f5;width:auto;max-width:90%;padding:10px;border:3px solid white;border-radius:22px;transform:rotate(-5deg)}
+.storeDetail h3{font-size:23px}
+.cost{justify-content:center;gap:12px;margin-top:12px}
+.cost small{color:var(--quiet)}
+.cost .shopPrice{font-size:20px}
+.storeDetail .actions{margin-top:16px}
+.entry{font-size:15px;color:var(--quiet)}
+.entry>div{justify-content:center;gap:13px;color:var(--ink);font-size:25px;margin:10px auto}
+.entry .listen{font-size:16px}
+.entry p{border-top:1px dashed #d9d4bc;padding-top:13px;margin-bottom:0}
+.entry p span{color:var(--ink);font-size:17px}
+@media(hover:hover){
+  .stock:not(:disabled):hover,.stamp:not(:disabled):hover{transform:translateY(-3px);border-color:#f5a355}
+}
+@media(max-width:660px),(max-aspect-ratio:4/5){
+  #tools .balance{gap:3px;height:33px;padding:4px 7px 4px 3px;font-size:14px}
+  #tools .balance .coin{width:20px;height:20px}
+  #tools .balance .bag{width:14px;height:14px}
+}
+@media(max-width:480px){
+  .store,.storeDetail{padding:16px 13px 18px}
+  .shopHead{padding:0 45px 0 5px}
+  .shopHead h2{font-size:20px}
+  .store .tabs{margin:13px 0}
+  .store .tabs button{font-size:14px;padding:5px 0}
+  .stockList,.stockList.gifts{gap:7px}
+  .stock{padding:4px 3px 6px;border-radius:13px;gap:2px;font-size:14px}
+  .stock .displayArt{height:21vw;margin-bottom:4px}
+  .gifts .displayArt{height:15vw}
+  .stock small,.gifts .stock{font-size:13px}
+  .stamps{gap:10px;padding:11px}
+  .stamp.stamped:after{font-size:13px;width:20px;right:4px;top:5px}
+  .stamp .souvenirArt{height:76px}
+  .storeDetail .actions button{font-size:15px}
+  .entry p{margin-top:10px;padding-top:9px}
+}
+@media(max-width:350px){
+  #tools .balance{font-size:13px}
+  #tools .balance .bag{display:none}
+  .stock{font-size:13px}
+}

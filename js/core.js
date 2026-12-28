@@ -1,0 +1,132 @@
+"use strict";
+
+const Kana=(()=>{
+  const worlds=typeof Worlds!=="undefined"?Worlds:require("./worlds.js");
+  const saves=typeof Saves!=="undefined"?Saves:require("./save.js");
+  const modules=worlds.map(w=>w.course());
+  const courses=modules.map(m=>m.stages);
+  const {rows,scripts,stages,shuffle,alternatives}=modules[0];
+  const questionSets=new Map();
+  modules.forEach(m=>m.stages.forEach(s=>questionSets.set(s,m.questions)));
+  const questions=stage=>questionSets.get(stage)(stage,shuffle);
+  const fresh=()=>saves.fresh(courses.length);
+  const rewards = {star:30, repeat:5, daily:20, review:50};
+  // Permanent IDs and prices also determine the balance of exported saves.
+  const outfits = [
+    ["scarf","旅行红巾",0,"#ffebce"],["sailor","海风水手",300,"#ddf1fc"],
+    ["sakura","花见和服",400,"#ffe2e9"],["straw","麦田旅人",450,"#edf3cf"],
+    ["festival","花火浴衣",550,"#e6e5ff"],["shrine","神社巫女",600,"#ffe1d4"]
+  ].map(([id,name,price,tint])=>({id,name,price,tint}));
+  const souvenirs=modules.flatMap((m,world)=>(m.souvenirs||[]).map(
+    ([id,name,price,word,kana,roman,example,translation])=>({id,name,price,world,word,kana,roman,example,translation})));
+  const goods=[...outfits,...souvenirs];
+  // Version 1 used a different challenge format. Only later times are comparable.
+  const fastest = r => {
+    const times = [r.best,r.previousBest,r.bestBeforeExtension].filter(t=>t!=null);
+    return times.length ? Math.min(...times) : null;
+  };
+  const worldRecords=(save,w)=>save.worlds[w].records;
+  const starsIn = (save,w) => worldRecords(save,w).reduce((n,r) => n + r.stars.filter(Boolean).length, 0);
+  const total = save => courses.reduce((sum,_,w)=>sum+starsIn(save,w),0);
+  const unlocked = (save,w) => w===0 || (Number.isInteger(w) && w>0 && w<courses.length && starsIn(save,w-1)>=worlds[w].stars);
+  // Cleared floors form a continuous prefix, so a best score doubles as the reward ledger.
+  const towerTotal = n => 5*n + 5*Math.floor(n/5);
+  const floorPrize = n => towerTotal(n)-towerTotal(n-1);
+  function climb(save,w,n){
+    if(!unlocked(save,w) || n!==save.worlds[w].floor+1) return 0;
+    save.worlds[w].floor=n;
+    const gain=floorPrize(n);
+    save.coins+=gain;
+    return gain;
+  }
+  const owns = (save,id) => id==="scarf" || save.owned.includes(id);
+  function buy(save,id) {
+    const item=goods.find(g=>g.id===id);
+    if (!item || owns(save,id) || save.coins<item.price || !unlocked(save,item.world??0)) return false;
+    save.coins-=item.price;
+    save.owned.push(id);
+    if (!item.word) save.outfit=id;
+    return true;
+  }
+  function equip(save,id) {
+    if (!outfits.some(g=>g.id===id) || !owns(save,id)) return false;
+    save.outfit=id;
+    return true;
+  }
+  function day(date = new Date()) {
+    return [date.getFullYear(),String(date.getMonth()+1).padStart(2,"0"),String(date.getDate()).padStart(2,"0")].join("-");
+  }
+  function checkin(save, today = day()) {
+    if (save.lastDay && save.lastDay >= today) return 0;
+    save.lastDay = today;
+    save.days++;
+    save.coins += rewards.daily;
+    return rewards.daily;
+  }
+  // Step zero keeps a missed word in the priority queue until a later day's success.
+  const intervals=[1,1,3,7,14,30];
+  function learned(save){
+    const words=modules.flatMap((m,w)=>m.learned?.(worldRecords(save,w).length)||[]);
+    return [...new Set(words)];
+  }
+  const dueIn=(r,today)=>intervals[r.step]-(Date.parse(today)-Date.parse(r.date))/86400000;
+  function reviewDeck(save,today=day()){
+    const pool=learned(save);
+    const rank=w=>{
+      const r=save.review.words[w.word];
+      if(!r)return 2;
+      if(!r.step)return 0;
+      return dueIn(r,today)<=0?1:3;
+    };
+    // Randomize ties. Prefer the latest lessons when drawing fresh words.
+    const order=new Map(pool.map((w,i)=>[w,Math.floor(i/7)]));
+    const deck=shuffle(pool).sort((a,b)=>{
+      const d=rank(a)-rank(b);
+      if(d)return d;
+      if(rank(a)===2)return order.get(b)-order.get(a);
+      return dueIn(save.review.words[a.word],today)-dueIn(save.review.words[b.word],today);
+    });
+    return shuffle(deck.slice(0,20));
+  }
+  function missReview(save,word,today=day()){
+    save.review.words[word]={date:today,step:0};
+  }
+  function completeReview(save,deck,missed,today=day()){
+    const bank=new Set(learned(save));
+    if(!deck.length || deck.some(w=>!bank.has(w)))return 0;
+    const review=save.review;
+    for(const {word} of deck){
+      if(missed.has(word)){missReview(save,word,today);continue;}
+      const r=review.words[word];
+      if(!r || dueIn(r,today)<=0)
+        review.words[word]={date:today,step:Math.min((r?.step||0)+1,intervals.length-1)};
+    }
+    if(review.last && review.last>=today)return 0;
+    review.last=today;
+    review.days++;
+    save.coins+=rewards.review;
+    return rewards.review;
+  }
+  function finish(save,index,ms,errors,w=0) {
+    const records = worldRecords(save,w);
+    const stage = courses[w]?.[index];
+    if (!unlocked(save,w) || !stage || index > records.length) throw Error("关卡尚未解锁");
+    const record = records[index] ??= {stars:[false,false,false], best:ms, clears:0};
+    const achieved = [true, ms <= stage.limit * 1000, errors === 0];
+    const earned = achieved.map((a,i) => a && !record.stars[i]);
+    const repeat = record.clears ? rewards.repeat : 0;
+    const gain = earned.filter(Boolean).length * rewards.star + repeat;
+    record.stars = record.stars.map((a,i) => a || achieved[i]);
+    record.best = Math.min(record.best ?? ms,ms);
+    record.clears++;
+    save.coins += gain;
+    return {achieved, earned, repeat, gain};
+  }
+  function validate(s){
+    return saves.validate(s,{courses,unlocked,rewards,learned,intervals,towerTotal,goods,outfits,owns});
+  }
+  return {rows, stages, scripts, questions, rewards, fresh, total, day, checkin, finish, validate, fastest,
+    unlocked,worldRecords,starsIn,outfits,souvenirs,goods,owns,buy,equip,
+    climb,floorPrize,alternatives,shuffle,courses,learned,reviewDeck,missReview,completeReview};
+})();
+if (typeof module !== "undefined") module.exports = Kana;

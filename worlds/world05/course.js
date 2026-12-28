@@ -1,0 +1,222 @@
+"use strict";
+
+const Coast=(()=>{
+  const vocab=typeof Vocabulary!=="undefined"?Vocabulary:require("../../data/vocabulary.js");
+  const {verbs}=vocab;
+  const pages=["动词分类","礼貌表达","时态与否定","日常会话"];
+  const groups=["一类 · 五段","二类 · 一段","三类 · 不规则"];
+  const endings=["ます","ません","ました","ませんでした"];
+  const labels=["非过去肯定","非过去否定","过去肯定","过去否定"];
+  const stages=[];
+  function unit(title,pattern,rule,words,mode,form=0){
+    const pool=words.split(" ").map((word,i)=>({v:verbs.get(word),form:Array.isArray(form)?form[i]:form}));
+    stages.push({title,pattern,rule,pool,mode});
+  }
+  unit("认识三类动词","一类五段 · 二类一段 · 三类不规则","分类决定动词怎么变形。先认出 する 和 来る。其余动词里，不以 る 结尾的是五段，以 る 结尾的还要再看。","書く 食べる 来る 飲む 見る する","group");
+  unit("五段的词尾","う・く・ぐ・す・つ・ぬ・ぶ・む・る","五段动词可能以这九个假名结尾。读一遍词典形，留意最后一拍。","買う 泳ぐ 話す 待つ 死ぬ 遊ぶ","tail");
+  unit("一段的线索","い段／え段 ＋ る","一段动词都以 る 结尾，前一拍是い段或え段音。比如 見る 的 み 和 食べる 的 べ。符合这个外形的词也可能是五段。","起きる 信じる 生きる 出る 寝る 助ける","vowel");
+  unit("容易误判的る","帰る 是五段，出る 是一段","帰る、入る、走る、知る 虽然看起来像一段，却是五段。和词义一起记最稳妥。","帰る 出る 入る 見る 走る 知る","group");
+  unit("两个不规则动词","する・来る（くる）","する 和 来る 的变形要单独记。勉強する、参加する 等“名词＋する”也按 する 变形。","する 来る 勉強する 参加する 寝坊する 掃除する","irregular");
+  unit("分类练习","先认三类，再检查る","先找 する 和 来る。其余词里，非 る 结尾归五段。る 结尾要检查前一拍和例外。","分かる 忘れる 寝坊する 考える 作る 伝える","group");
+  unit("五段换到い段","う → い　く → き　ぐ → ぎ","跟不熟悉的人说话时常用礼貌形。五段动词的词尾换成同行的い段音，再加 ます。","買う 行く 泳ぐ 使う 聞く 歩く","form");
+  unit("容易写错的词尾","す → し　つ → ち　ぬ → に","す 和 つ 分别换成 し 和 ち。ぬ 换成 に，然后统一接 ます。","話す 待つ 死ぬ 歌う 書く 思う","form");
+  unit("五段的ぶ、む、る","ぶ → び　む → み　る → り","五段的 る 要换成 り，不能直接去掉。ぶ、む 分别换成 び、み。","遊ぶ 読む 帰る 叫ぶ 飲む 守る","form");
+  unit("一段去る","去掉る ＋ ます","去掉词典形最后的 る，直接接 ます。比如 起きる 去る后是 起き，再加ます。","食べる 見る 寝る 起きる 覚える 信じる","form");
+  unit("不规则的ます形","する → します　来る → 来ます","来る 读 くる，来ます 读 きます。名词后面的 する 也换成 します。","する 来る 勉強する 寝坊する 参加する 掃除する","form");
+  stages.push({boss:true,title:"中场挑战",pattern:"动词分类 · ます形 · 六选一"});
+  unit("习惯和计划","非过去肯定 · ます","ます 可以说习惯，也可以说将来的计划。先把它看成礼貌的肯定说法。","走る 起きる 読む 作る 行く 来る","form");
+  unit("不做某事","非过去否定 · ません","把 ます 换成 ません，表示平时不做或将不做。变形前面的部分保持不变。","買う 食べる 行く 見る する 来る","form",1);
+  unit("已经做过","过去肯定 · ました","说昨天发生或已经完成的动作，把 ます 换成 ました。","書く 泳ぐ 出る 覚える 使う 勉強する","form",2);
+  unit("当时没有做","过去否定 · ませんでした","说过去没有发生的动作，用 ませんでした。它比 ません 多了 でした。","聞く 帰る 寝る 忘れる 参加する 来る","form",3);
+  unit("同一个动词的四种说法","四种礼貌词尾","先看时间，再分肯定和否定。四种说法共用同一个开头，只换词尾。","行く 読む 見る 来る 食べる する","contrast",[0,1,2,3,1,3]);
+  unit("还原词典形","読みました → 読む","先去掉礼貌词尾，再根据原来的类别还原。五段换回う段，一段加る，し和き要留意不规则动词。","笑う 泣く 助ける 伝える 変わる 来る","reverse",[0,2,3,1,2,1]);
+  function scene(title,pattern,rule,lines){
+    const pool=lines.trim().split("\n").map(row=>{
+      const [word,n,left,reading,zh]=row.split(" ");
+      return {v:verbs.get(word),form:Number(n),left,reading,zh};
+    });
+    stages.push({title,pattern,rule,pool,mode:"scene"});
+  }
+  scene("每天的习惯","毎日・毎朝 ＋ ます／ません","说惯常的事用非过去形。毎日 是每天，毎朝 是每天早晨。を 标出动作的对象，读 o。",`
+読む 0 毎日本を まいにちほんを 每天读书。
+飲む 1 毎朝牛乳を まいあさぎゅうにゅうを 每天早上都不喝牛奶。
+歩く 0 毎朝 まいあさ 每天早晨走路。
+見る 1 夜はテレビを よるはテレビを 晚上不看电视。
+勉強する 0 毎日 まいにち 每天学习。
+食べる 1 朝は肉を あさはにくを 早上不吃肉。`);
+  scene("明天的计划","明日 ＋ ます／ません","明日 读 あした。说计划时也用非过去形。地点后的 へ 读 e，表示方向。",`
+行く 0 明日学校へ あしたがっこうへ 明天去学校。
+来る 1 明日、先生は あした、せんせいは 明天老师不来。
+買う 0 明日切符を あしたきっぷを 明天买车票。
+泳ぐ 1 明日は あしたは 明天不游泳。
+作る 0 明日ご飯を あしたごはんを 明天做饭。
+参加する 1 明日は あしたは 明天不参加。`);
+  scene("昨天做了什么","昨日 ＋ ました／ませんでした","昨日 读 きのう，提示动作发生在过去。留意中文里的“做了”和“没做”。",`
+書く 2 昨日手紙を きのうてがみを 昨天写了信。
+行く 3 昨日学校へ きのうがっこうへ 昨天没去学校。
+話す 2 昨日先生と きのうせんせいと 昨天和老师说了话。
+来る 3 昨日友達は きのうともだちは 昨天朋友没来。
+食べる 2 昨日魚を きのうさかなを 昨天吃了鱼。
+寝坊する 3 昨日は きのうは 昨天没睡过头。`);
+  scene("礼貌提问","ますか・ましたか","在礼貌形后加 か 就能提问。明天的计划用 ますか，昨天的事用 ましたか。",`
+行く 0 明日学校へ あしたがっこうへ 明天去学校吗？
+読む 2 昨日本を きのうほんを 昨天读书了吗？
+来る 0 明日も あしたも 明天也来吗？
+見る 2 昨日映画を きのうえいがを 昨天看电影了吗？
+飲む 0 紅茶を こうちゃを 要喝红茶吗？
+勉強する 2 昨日も きのうも 昨天也学习了吗？`);
+  scene("海边的一天","看时间，辨肯定与否定","先确定动作，再找时间和肯否线索。回答肯定问句时，はい 表示肯定，いいえ 表示否定。",`
+行く 0 明日海へ あしたうみへ 明天去海边吗？
+行く 1 いいえ、 いいえ、 不，不去。
+泳ぐ 2 昨日海で きのううみで 昨天在海里游泳了吗？
+泳ぐ 3 いいえ、 いいえ、 不，没游泳。
+買う 2 昨日切符を きのうきっぷを 昨天买了车票。
+帰る 0 明日家に あしたいえに 明天回家。`);
+  stages.push({boss:true,title:"海风终点站",pattern:"动词变形 · 情境填空 · 六选一"});
+  stages.forEach((s,i)=>Object.assign(s,{grammar:true,verb:true,advanced:true,script:pages[Math.floor(i/6)],review:!!s.boss,
+    tip:s.pattern,count:s.boss?(i===11?24:30):12,limit:s.boss?(i===11?91:121):[42,47,51,55][Math.floor(i/6)]}));
+
+
+  const all=[...verbs.values()];
+  const groupName=v=>groups[v.g];
+  const polite=(v,n)=>v.stem+endings[n];
+  const reading=(v,n)=>v.sound+endings[n];
+  const tail=v=>v.kana.at(-1);
+  const segment=v=>"いきぎしじちにひびぴみり".includes(v.kana.at(-2))?"い段":"え段";
+  const first=s=>["group","tail","vowel","irregular"].includes(s.mode);
+  function example(s,line){
+    const {v,form:n,zh,left}=line;
+    const audio=v.clip?button("listen",icon("speaker"),"listen",`data-clip="${v.clip}" aria-label="播放词典形${v.word}"`):"";
+    const base=`<section><b lang="ja">${v.word}</b>${audio}<span>${v.kana} · ${v.meaning}</span></section>`;
+    if(s.mode==="contrast"){
+      return `<div class="grammarExample verbExample">${base}<div class="fourForms">
+        ${labels.map((label,j)=>`<div><small>${label}</small><b lang="ja">${v.word==="来る"?"<ruby>来<rt>き</rt></ruby>":v.stem}<mark>${endings[j]}</mark></b></div>`).join("")}
+      </div></div>`;
+    }
+    const gloss=s.mode==="tail"?"词尾「"+tail(v)+"」":s.mode==="vowel"?"「"+v.kana.at(-2)+"」在"+segment(v):
+      first(s)?[tail(v)==="る"?"る → り":"词尾「"+tail(v)+"」","去掉る",v.word==="来る"?"カ变动词":"サ变动词"][v.g]:reading(v,n);
+    const end=zh?.endsWith("？")?"か。":"。";
+    return `<div class="grammarExample verbExample">
+      ${base}
+      <div>${first(s)?`<mark>${groupName(v)}</mark>`:`<b lang="ja">${v.stem}<mark>${endings[n]}</mark></b>`}<small>${gloss}</small></div>
+      ${left?`<p><strong lang="ja">${left}${polite(v,n)}${end}</strong><br>${line.reading}${reading(v,n)}${end}<br>${zh}</p>`:
+      first(s)? "":`<span>${groupName(v)}　·　${labels[n]}</span>`}</div>`;
+  }
+  function ask(line,mode,size,shuffle,bank=all,known=4){
+    const {v,form:n}=line;
+    const target=polite(v,n);
+    let prompt=v.word,cue=v.kana+" · "+v.meaning,answer,others,hint;
+    if(mode==="group"){
+      answer=groupName(v);others=groups;hint="这个动词属于哪一类？";
+    }else if(mode==="pick"){
+      prompt=groupName(v);cue="";answer=v.word;others=bank.filter(a=>a.g!==v.g).map(a=>a.word);hint="选出属于这一类的动词";
+    }else if(mode==="word"){
+      prompt=v.meaning;cue="";answer=v.word;others=bank.map(a=>a.word);hint="选出对应的词典形";
+    }else if(mode==="tail"){
+      answer=tail(v);others=[..."うくぐすつぬぶむる"];hint="找出词典形的最后一拍";cue=v.meaning;
+    }else if(mode==="vowel"){
+      answer=segment(v);others=["あ段","い段","う段","え段","お段"];hint="る 前一拍的元音在哪一段？";
+    }else if(mode==="reverse"){
+      prompt=target;cue=reading(v,n);answer=v.word;others=bank.filter(a=>a.word!==answer).map(a=>a.word);
+      hint="还原词典形";
+    }else if(mode==="meaning"){
+      prompt=target;cue=v.word+" · "+v.meaning;answer=labels[n];others=labels;hint="判断时态和肯否";
+    }else{
+      const kana=mode==="kana";
+      const scene=mode==="scene";
+      answer=kana?reading(v,n):target;
+      if(scene){
+        prompt=line.left+"＿"+(line.zh.endsWith("？")?"か。":"。");
+        cue=line.zh+"（"+v.word+"）";hint="补全礼貌表达";
+      }else{
+        hint=kana?"选择变形后的假名读音":"选择正确的礼貌形";
+        cue=v.meaning+" · "+labels[n];
+      }
+      const base=kana?v.kana:v.word,root=base.slice(0,-1);
+      const variants=[base,root,root+"り",root+"い",root+"し",root+"き",root+"ち",root+"み"];
+      const errors=variants.map(a=>a+endings[n]).filter(a=>a!==answer);
+      const forms=endings.slice(0,known).map((_,j)=>kana?reading(v,j):polite(v,j)).filter(a=>a!==answer);
+      const choices=scene||mode==="contrast"||n!==0||size===6?[...forms,...shuffle(errors)]:shuffle(errors);
+      others=[...new Set(choices)].slice(0,size-1);
+    }
+    const options=shuffle([answer,...shuffle(others.filter(a=>a!==answer)).slice(0,size-1)]);
+    const correction=mode==="word"?v.word+" · "+v.meaning:mode==="group"||mode==="pick"?v.word+" · "+groupName(v):
+      mode==="tail"||mode==="vowel"?v.kana+" · "+answer:
+      mode==="meaning"?target+" · "+answer:v.word+" → "+target+"（"+reading(v,n)+"）";
+    return {grammar:true,verb:true,mode,prompt,cue,hint,options,answer:options.indexOf(answer),correction,line};
+  }
+  function questions(s,shuffle){
+    const index=stages.indexOf(s);
+    const bank=[...new Set(stages.slice(0,index+1).flatMap(stage=>stage.pool?.map(line=>line.v)||[]))];
+    const known=Math.max(1,Math.min(4,index-11));
+    if(s.boss){
+      const pool=stages.slice(0,index).filter(g=>!g.boss);
+      const more=[];
+      while(pool.length+more.length<s.count)more.push(...shuffle(pool).slice(0,s.count-pool.length-more.length));
+      const decks=new Map(pool.map(unit=>[unit,shuffle(unit.pool)]));
+      return shuffle([...pool,...more].map((g,i)=>{
+        const line=decks.get(g).pop();
+        let mode=i%3===1?"kana":"contrast";
+        if(first(g))mode="pick";
+        else if(g.mode==="scene")mode="scene";
+        else if(g.mode==="reverse"||(index===11 && i%3===0))mode="reverse";
+        return ask(line,mode,6,shuffle,bank,known);
+      }));
+    }
+    const modes={
+      group:["group","pick"],irregular:["word","pick"],tail:["tail","pick"],vowel:["vowel","pick"],
+      form:["form","kana"],contrast:["contrast","meaning"],reverse:["reverse","contrast"],scene:["scene","contrast"]
+    }[s.mode];
+    return modes.flatMap(mode=>shuffle(s.pool).map(line=>ask(line,mode,4,shuffle,bank,known)));
+  }
+  const themes=["三类动词","分类速选","ます形","假名变换","非过去否定","过去表达","时态肯否","还原原形","会话填空","综合变形"];
+  function wrongStem(v){
+    if(v.g===2)return v.word==="来る"?"来り":v.word.slice(0,-1);
+    if(v.g===1)return v.stem+"り";
+    return tail(v)==="る"?v.word.slice(0,-1):v.word;
+  }
+  function challenge(tier,shuffle){
+    if(tier>10){
+      return Array.from({length:9},()=>{
+        const pairs=[],size=tier-5,answer=Math.floor(Math.random()*size);
+        const deck=shuffle(all.filter(v=>v.word.length<=3));
+        for(let i=0;i<size;i++){
+          const v=deck[i%deck.length], n=Math.floor(Math.random()*4);
+          const roman=polite(v,n);
+          pairs.push({text:v.word,roman,reading:i===answer?wrongStem(v)+endings[n]:roman});
+        }
+        const a=pairs[answer];
+        return {pairs,answer,correction:a.text+" → "+a.roman};
+      });
+    }
+    const mode=["group","pick","form","kana","form","contrast","meaning","reverse","scene","contrast"][tier-1];
+    const bank=tier===9?stages.slice(18,23).flatMap(s=>s.pool):all.map((v,i)=>({v,form:tier<=4?0:tier===5?1:tier===6?2+i%2:i%4}));
+    return shuffle(bank).slice(0,9).map(line=>ask(line,mode,tier>=8?6:4,shuffle));
+  }
+  function learned(count){
+    const words=stages.slice(0,count).flatMap(s=>s.boss?[]:s.pool.map(l=>l.v));
+    return [...new Set(words)];
+  }
+  return {stages,pages,questions,challenge,themes,example,all,learned};
+})();
+
+Coast.emblem=`<svg class="towerIcon" viewBox="0 0 100 100" aria-hidden="true" stroke="#25495d" stroke-width="3" stroke-linejoin="round">
+      <circle cx="50" cy="50" r="45" fill="#88e1f4"/><path d="M16 44L46 38 50 10 56 38 85 44 56 48 50 76 46 48Z" fill="#fff1bf" stroke="none"/>
+      <path d="M32 81L42 36H59L68 81Z" fill="#fff9d9"/><path fill="#f26043" d="M37 59L40 45H61L64 59ZM32 82L35 70H66L68 82Z"/>
+      <path d="M37 37V21H63V37Z" fill="#ffb437"/><path d="M31 22L50 8 69 22Z" fill="#f75e46"/><path d="M31 36H69M50 22V36"/>
+      <path d="M12 74Q24 63 37 76T63 76T89 74Q81 92 50 96Q23 93 12 74" fill="#2887be" stroke="#fff8de" stroke-width="4"/></svg>`;
+Coast.souvenirs=[
+  ["train", "电车", 300, "電車", "でんしゃ", "densha", "明日、電車に乗ります。", "明天坐电车。"],
+  ["waves", "海浪", 200, "海", "うみ", "umi", "昨日、海で泳ぎました。", "昨天在海里游了泳。"],
+  ["ticket", "车票", 250, "切符", "きっぷ", "kippu", "もう切符を買いましたか。", "已经买车票了吗？"],
+  ["camera", "相机", 250, "カメラ", "カメラ", "kamera", "今日はカメラを使いません。", "今天不用相机。"]
+];
+
+Coast.pictures=({repeat,flower,burst})=>({
+    train:`<rect x="22" y="6" width="68" height="72" rx="15" fill="#168779"/><path d="M22 24H90V57H22Z" fill="#fff0ba"/><rect x="29" y="28" width="54" height="23" rx="5" fill="#9cd9eb"/><path d="M56 28V51M39 79L28 92M73 79L84 92M34 86H78M46 16H66"/><circle cx="37" cy="66" r="5" fill="#ffe87b"/><circle cx="75" cy="66" r="5" fill="#ffe87b"/>`,
+    waves:`<circle cx="56" cy="48" r="42" fill="#a0e4ff"/><circle cx="66" cy="29" r="13" stroke="none" fill="#ffaf5e"/><path d="M13 68Q28 74 36 46Q44 15 80 47Q51 40 57 65Q61 80 97 60Q70 114 13 68Z" fill="#3982c5"/><path d="M25 64Q40 64 44 43Q52 27 78 46" fill="none" stroke="#fff" stroke-width="6"/>`,
+    ticket:`<g transform="rotate(-17 56 48)"><path d="M8 18H104V37Q89 48 104 59V78H8V59Q22 48 8 37Z" fill="#ffbd59"/><path d="M77 18V78" stroke-dasharray="5 4"/><path d="M27 37H60L51 28M60 37L51 46M27 58H60" fill="none" stroke-width="5"/></g>`,
+    camera:`<path d="M9 25H32L39 12H74L80 25H103V83H9Z" fill="#405b7c"/><rect x="10" y="36" width="92" height="36" fill="#f4c991"/><circle cx="56" cy="53" r="25" fill="#fff3df"/><circle cx="56" cy="53" r="17" fill="#377d9d"/><circle cx="51" cy="47" r="6" fill="white" stroke="none"/>`
+});
+
+if(typeof module!=="undefined")module.exports=Coast;

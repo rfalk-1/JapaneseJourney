@@ -1,0 +1,14 @@
+.w4 .journalHead:before{background-image:linear-gradient(#0745546e,#123b5cac),var(--map)}
+.coast .world{left:26%;top:4.5%;gap:clamp(6px,1.1vh,13px)}
+.coast h1{font-size:3.45em;color:#124962;text-shadow:0 2px #fff6dc,0 0 16px #fffedf}
+.coast h1 span{background:#fff4d7;-webkit-text-stroke:0;font-family:"Yu Gothic","Microsoft YaHei",sans-serif}
+.coast .locked .disc{background:linear-gradient(#489e99,#236765)}
+.coast .boss.locked .disc{background:linear-gradient(#566e9d,#424775)}
+.coast #petals i{width:8px;height:12px;background:linear-gradient(#adb5ff,#916bdf)}
+.coast #towerGate{background:#fffae7;color:#126367;box-shadow:0 4px #4c9995,0 7px 16px #1c54534d}
+.coast #towerGate small{color:#21666a}
+.coast #towerGate:hover{background:#d1f6eb}
+@media(max-aspect-ratio:4/5),(max-width:660px){
+ .coast .world{left:30%;top:5.6%}
+ .coast h1{font-size:3em}
+}
