@@ -29,7 +29,10 @@ const Worlds=[
     errorTitle:"港口辨误",errorKind:"释义或て形",pairClass:"verbPairs"},
   {id:9,name:"动作与状态",region:"奈良公园",stamp:"奈良",theme:"nara",tint:"#e0f3cd",stars:36,
     course:()=>Nara,book:"句型手册",openBook:p=>grammarBook(p),
-    errorTitle:"鹿苑辨误",errorKind:"表达与释义",pairClass:"verbPairs"}
+    errorTitle:"鹿苑辨误",errorKind:"表达与释义",pairClass:"verbPairs"},
+  {id:10,name:"愿望与变化",region:"佐贺热气球节",stamp:"佐賀",theme:"saga",tint:"#ffebcd",stars:36,
+    course:()=>Saga,book:"句型手册",openBook:p=>grammarBook(p),
+    errorTitle:"晴空辨误",errorKind:"表达与释义",pairClass:"verbPairs"}
 ];
 Worlds.forEach((entry,index)=>{
   if(entry.id!==index+1)throw Error("章节编号不连续");
