@@ -283,6 +283,19 @@ dialog.worlds:has(.destination:only-child){width:min(430px,95vw)}
 .chapterArt{height:clamp(78px,15dvh,121px);gap:7px;align-items:end;padding:9px var(--inset);color:#fff;font-size:13px;line-height:22px;text-shadow:0 1px 3px #14244699;background:linear-gradient(transparent 35%,#0a1e40c4),var(--map) center 39%/cover}
 .chapterArt b{padding:0 6px;border-radius:7px;background:#fffdf3;color:#233a53;text-shadow:none;letter-spacing:.04em;font-variant-numeric:tabular-nums}
 .destination strong{justify-content:space-between;margin:10px var(--inset) 6px;font-size:20px;line-height:1.35}
+.worlds .chapters:has(.destination:nth-child(3):last-child){grid-template-columns:repeat(3,minmax(0,1fr))}
+dialog.worlds:has(.destination:nth-child(3):last-child){width:min(786px,95vw)}
+@media(max-width:660px){
+ .worlds .chapters:has(.destination:nth-child(3):last-child){grid-template-columns:repeat(2,minmax(0,1fr))}
+ .worlds .destination:nth-child(3):last-child{grid-column:1/-1}
+}
+@media(max-width:660px) and (min-height:500px){
+ .worlds .chapters:has(.destination:nth-child(3):last-child) .chapterArt{height:clamp(66px,14dvh,120px)}
+ .worlds .destination:nth-child(3):last-child .chapterArt{height:clamp(84px,19dvh,160px)}
+}
+@media(min-width:661px) and (max-width:880px){
+ .worlds .chapters:has(.destination:nth-child(3):last-child) strong{font-size:16px}
+}
 .destination strong .icon{font-size:14px;color:#8090a1}
 .destination em{font-size:12px;font-style:normal;color:white;background:#d94134;padding:3px 7px;border-radius:9px}
 .chapterInfo{justify-content:space-between;margin:0 var(--inset) 11px;font-size:13px;color:#506680;line-height:1.55;font-variant-numeric:tabular-nums}

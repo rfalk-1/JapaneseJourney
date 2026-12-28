@@ -32,7 +32,10 @@ const Worlds=[
     errorTitle:"鹿苑辨误",errorKind:"表达与释义",pairClass:"verbPairs"},
   {id:10,name:"愿望与变化",region:"佐贺热气球节",stamp:"佐賀",theme:"saga",tint:"#ffebcd",stars:36,
     course:()=>Saga,book:"句型手册",openBook:p=>grammarBook(p),
-    errorTitle:"晴空辨误",errorKind:"表达与释义",pairClass:"verbPairs"}
+    errorTitle:"晴空辨误",errorKind:"表达与释义",pairClass:"verbPairs"},
+  {id:11,name:"ない形与基本形",region:"小樽运河",stamp:"小樽",theme:"otaru",tint:"#dce9ff",stars:36,
+    course:()=>Otaru,book:"句型手册",openBook:p=>grammarBook(p),
+    errorTitle:"雪灯辨误",errorKind:"变形与释义",pairClass:"verbPairs"}
 ];
 Worlds.forEach((entry,index)=>{
   if(entry.id!==index+1)throw Error("章节编号不连续");
