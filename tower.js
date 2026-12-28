@@ -105,6 +105,7 @@ const Tower = (() => {
     return words.map((w,i)=>Festival.wordQuestion(w,cycle[i%cycle.length],n>=5?6:4,all,shuffle));
   }
   function theme(n){
+    if(world===4)return n>10?"变形辨误 · "+(n-5)+" 组":Coast.themes[n-1];
     if(world===3)return n>10?"短语辨误 · "+(n-5)+" 组":Winter.themes[n-1];
     if(world===2)return n>10?"词义辨误 · "+(n-5)+" 组":
       ["数字时间","日历与人称","生活词汇","听音辨义","六选一","动词辨析","综合听辨","词义速选","长词听辨","综合词汇"][n-1];
@@ -114,6 +115,11 @@ const Tower = (() => {
     return course[n-1];
   }
   function emblem(){
+    if(world===4)return `<svg class="towerIcon" viewBox="0 0 100 100" aria-hidden="true" stroke="#25495d" stroke-width="3" stroke-linejoin="round">
+      <circle cx="50" cy="50" r="45" fill="#88e1f4"/><path d="M16 44L46 38 50 10 56 38 85 44 56 48 50 76 46 48Z" fill="#fff1bf" stroke="none"/>
+      <path d="M32 81L42 36H59L68 81Z" fill="#fff9d9"/><path fill="#f26043" d="M37 59L40 45H61L64 59ZM32 82L35 70H66L68 82Z"/>
+      <path d="M37 37V21H63V37Z" fill="#ffb437"/><path d="M31 22L50 8 69 22Z" fill="#f75e46"/><path d="M31 36H69M50 22V36"/>
+      <path d="M12 74Q24 63 37 76T63 76T89 74Q81 92 50 96Q23 93 12 74" fill="#2887be" stroke="#fff8de" stroke-width="4"/></svg>`;
     if(world===3)return `<svg class="towerIcon" viewBox="0 0 100 100" aria-hidden="true" fill="none" stroke-linecap="round">
       <circle cx="50" cy="50" r="46" fill="#4378c3" stroke="#234e92" stroke-width="3"/>
       <g stroke="#e4ffff" stroke-width="6">${Array.from({length:6},(_,j)=>`<path transform="rotate(${60*j} 50 50)" d="M50 50V12M40 19L50 29 60 19"/>`).join("")}</g>
@@ -166,7 +172,7 @@ const Tower = (() => {
   }
   function begin(){
     refresh();
-    if(world && world!==3 && typeof SpeechClips==="undefined")return toast("请等待真人录音加载完成");
+    if(world && world<3 && typeof SpeechClips==="undefined")return toast("请等待真人录音加载完成");
     clearRun();
     run={tower:true,region:world,floor:1,hp:lives,gain:0,missed:[],index:0,tier:0};
     show("play",`<div class="towerTitle" id="heading"></div>
@@ -179,7 +185,7 @@ const Tower = (() => {
   function next(){
     const tier=Math.ceil(run.floor/5);
     if(run.tier!==tier){
-      run.items=world===3?Winter.challenge(tier,shuffle):world===2?(tier>10?spotError(tier,false,true):Kyoto.challenge(tier,shuffle)):
+      run.items=world===4?Coast.challenge(tier,shuffle):world===3?Winter.challenge(tier,shuffle):world===2?(tier>10?spotError(tier,false,true):Kyoto.challenge(tier,shuffle)):
         world?advanced(tier):basic(tier);
       run.index=0;
       run.tier=tier;
@@ -190,8 +196,8 @@ const Tower = (() => {
     if(q.pairs){
       stopVoice();
       const area=$("#question");
-      area.className="spotError";
-      area.innerHTML=`<p id="hint" role="status">找出唯一${world>=2?"词义":"读音"}错误的一组</p>
+      area.className="spotError"+(world===4?" verbPairs":"");
+      area.innerHTML=`<p id="hint" role="status">找出唯一${world===4?"ます系列变形":world>=2?"词义":"读音"}错误的一组</p>
         <div class="options">${q.pairs.map((p,j)=>button("answer",
           `<small>${j+1}</small><span lang="ja">${p.text}</span><b>${p.reading}</b>`,"",`data-id="${j}"`)).join("")}</div>`;
       panel.scrollTop=0;

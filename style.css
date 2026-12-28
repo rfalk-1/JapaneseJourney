@@ -734,3 +734,71 @@ h2 .crown{width:1.16em;height:1.16em;vertical-align:-.14em}
  .grammarNav button{font-size:11px}
 }
 
+
+/* Coastal line */
+.coast .scene,.destination.w4,.towerBanner.w4,.previewArt.w4:before{background-image:url(coast.webp)}
+.w4 .journalHead:before{background-image:linear-gradient(#0745546e,#123b5cac),url(coast.webp)}
+.coast .world{left:26%;top:4.5%;gap:clamp(6px,1.1vh,13px)}
+.coast h1{font-size:3.45em;color:#124962;text-shadow:0 2px #fff6dc,0 0 16px #fffedf}
+.coast h1 span{background:#fff4d7;-webkit-text-stroke:0;font-family:"Yu Gothic","Microsoft YaHei",sans-serif}
+.coast .locked .disc{background:linear-gradient(#489e99,#236765)}
+.coast .boss.locked .disc{background:linear-gradient(#566e9d,#424775)}
+.coast #petals i{width:8px;height:12px;background:linear-gradient(#adb5ff,#916bdf)}
+.coast #towerGate{background:#fffae7;color:#126367;box-shadow:0 4px #4c9995,0 7px 16px #1c54534d}
+.coast #towerGate small{color:#21666a}
+.coast #towerGate:hover{background:#d1f6eb}
+.worlds .destination{padding-block:9px;margin-top:11px}
+.worlds .destination strong{font-size:21px;margin:2px 0}
+.verbStudy .grammarRule{background:#e1f4f0;border-color:#c7e9e4}
+.verbStudy .grammarRule strong{color:#146c61}
+.verbStudy .wordTabs .chosen{background:#157c72}
+.verbExample section,.verbExample div{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:8px}
+.verbExample section b,.verbExample div{font-size:21px;line-height:1.55}
+.verbExample section span,.verbExample div small{font-size:15px;margin:0;font-weight:500}
+.verbExample .listen{height:33px;width:33px;font-size:14px}
+.verbExample div{border-top:1px dashed #e6bf8a;padding-top:10px;margin-top:10px}
+.verbExample p{line-height:1.6;margin:7px auto 0}
+.verbExample p strong{font-size:17px;color:var(--ink)}
+.verbQuestion .options:has(>button:nth-child(3):last-child)>button:last-child{grid-column:1/-1}
+.verbQuestion .prompt{color:#174d61}
+.towerPlay.play #question.verbPairs .options button{font-size:16px}
+.towerPlay .verbPairs .options b{font-size:14px;white-space:normal}
+@media(max-aspect-ratio:4/5),(max-width:660px){
+ .coast .scene{background-image:url(coast-mobile.webp)}
+ .coast .world{left:30%;top:5.6%}
+ .coast h1{font-size:3em}
+ .verbStudy .grammarRule{margin:9px 0}
+ .verbStudy .grammarRule strong{font-size:15px}
+ .verbStudy .grammarRule p{font-size:13px;margin-top:5px}
+ .verbExample section b,.verbExample div{font-size:17px}
+ .verbExample section span,.verbExample div small,.verbExample>span{font-size:13px}
+ .verbExample p{font-size:12px}
+ .verbExample p strong{font-size:15px}
+ .verbExample div{padding-top:6px;margin-top:6px;gap:4px}
+ .verbExample .listen{width:29px;height:29px}
+ .verbStudy .wordTabs{margin:7px 0}
+ .towerPlay.play #question.verbPairs .options button{font-size:14px;height:74px}
+ .towerPlay .verbPairs .options b{font-size:12px}
+}
+@media(max-height:685px){
+ .worlds{padding:18px 16px}
+ .worlds .destination{padding:7px 12px;margin-top:10px}
+ .worlds .destination strong{font-size:17px;margin-block:1px}
+ .worlds .destination span span{font-size:12px}
+ .worlds .destination small{font-size:10px}
+ .worlds h2{font-size:20px}
+ .verbStudy .grammarExample{margin-bottom:5px}
+}
+
+
+.verbExample .fourForms{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+.verbExample .fourForms div{display:grid;justify-items:center;gap:3px;padding:9px 0;margin:0;background:#fffaf0;border:none;border-radius:10px}
+.verbExample .fourForms b{font-size:17px;line-height:1.4}
+.verbExample .fourForms small{font-size:13px;color:#805333}
+@media(max-width:480px){
+ .verbExample .fourForms b{font-size:clamp(12px,3.67vw,16px)}
+ .verbExample .fourForms div{padding:5px 0}
+ .verbExample .fourForms small{font-size:12px}
+ .verbStudy .grammarRule p{line-height:1.44}
+}
+

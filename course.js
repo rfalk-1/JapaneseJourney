@@ -4,6 +4,7 @@ const Kana = (() => {
   const festival = typeof Festival !== "undefined" ? Festival : require("./festival.js");
   const kyoto = typeof Kyoto !== "undefined" ? Kyoto : require("./kyoto.js");
   const winter = typeof Winter !== "undefined" ? Winter : require("./winter.js");
+  const coast=typeof Coast!=="undefined"?Coast:require("./coast.js");
   const unlockStars = 36;
   const rows = [
     ["あいうえお", "アイウエオ", "a i u e o"],
@@ -87,6 +88,7 @@ const Kana = (() => {
     });
   }
   function questions(stage) {
+    if (stage.verb) return coast.questions(stage,shuffle);
     if (stage.grammar) return winter.questions(stage,shuffle);
     if (stage.vocab) return kyoto.questions(stage,shuffle);
     if (stage.advanced) return festival.questions(stage,shuffle);
@@ -128,20 +130,24 @@ const Kana = (() => {
     ["snow","雪花",200,3,"雪","ゆき","yuki","庭に雪があります。","院子里有雪。"],
     ["starry","星星",250,3,"星","ほし","hoshi","空に星があります。","天空中有星星。"],
     ["moon","月亮",250,3,"月","つき","tsuki","あれは月です。","远处那是月亮。"],
-    ["clock","时钟",300,3,"時計","とけい","tokei","時計はどこにありますか。","钟在哪里？"]
+    ["clock","时钟",300,3,"時計","とけい","tokei","時計はどこにありますか。","钟在哪里？"],
+    ["train","电车",300,4,"電車","でんしゃ","densha","明日、電車に乗ります。","明天坐电车。"],
+    ["waves","海浪",200,4,"海","うみ","umi","昨日、海で泳ぎました。","昨天在海里游了泳。"],
+    ["ticket","车票",250,4,"切符","きっぷ","kippu","もう切符を買いましたか。","已经买车票了吗？"],
+    ["camera","相机",250,4,"カメラ","カメラ","kamera","今日はカメラを使いません。","今天不用相机。"]
   ].map(([id,name,price,world,word,kana,roman,example,translation])=>
     ({id,name,price,world,word,kana,roman,example,translation}));
   const goods = [...outfits,...souvenirs];
-  const courses=[stages,festival.stages,kyoto.stages,winter.stages];
+  const courses=[stages,festival.stages,kyoto.stages,winter.stages,coast.stages];
   const emptyReview=()=>({last:null,days:0,words:{}});
-  const fresh = () => ({game:"KanaTrip", version:10, coins:0, lastDay:null, days:0, records:[],summer:[],autumn:[],winter:[],world:0,review:emptyReview(),
+  const fresh = () => ({game:"KanaTrip", version:11, coins:0, lastDay:null, days:0, records:[],summer:[],autumn:[],winter:[],coast:[],world:0,review:emptyReview(),
     owned:[],outfit:"scarf",floors:courses.map(()=>0)});
   // Version 1 used a different challenge format. Only later times are comparable.
   const fastest = r => {
     const times = [r.best,r.previousBest,r.bestBeforeExtension].filter(t=>t!=null);
     return times.length ? Math.min(...times) : null;
   };
-  const worldRecords = (save,w) => [save.records,save.summer,save.autumn,save.winter][w];
+  const worldRecords = (save,w) => [save.records,save.summer,save.autumn,save.winter,save.coast][w];
   const starsIn = (save,w) => worldRecords(save,w).reduce((n,r) => n + r.stars.filter(Boolean).length, 0);
   const total = save => courses.reduce((sum,_,w)=>sum+starsIn(save,w),0);
   const unlocked = (save,w) => w===0 || (Number.isInteger(w) && w>0 && w<courses.length && starsIn(save,w-1)>=unlockStars);
@@ -181,7 +187,10 @@ const Kana = (() => {
   }
   // Step zero keeps a missed word in the priority queue until a later day's success.
   const intervals=[1,1,3,7,14,30];
-  const learned=save=>kyoto.stages.slice(0,save.autumn.length).filter(s=>!s.boss).flatMap(s=>s.pool);
+  function learned(save){
+    const words=kyoto.stages.slice(0,save.autumn.length).filter(s=>!s.boss).flatMap(s=>s.pool);
+    return [...new Set([...words,...coast.learned(save.coast.length)])];
+  }
   const dueIn=(r,today)=>intervals[r.step]-(Date.parse(today)-Date.parse(r.date))/86400000;
   function reviewDeck(save,today=day()){
     const pool=learned(save);
@@ -239,7 +248,7 @@ const Kana = (() => {
     const valid = v => Number.isSafeInteger(v) && v >= 0 && v <= 1e12;
     const dateOK = v => typeof v === "string" && /^\d{4}-\d\d-\d\d$/.test(v) &&
       Number.isFinite(Date.parse(v)) && new Date(v).toISOString().slice(0,10) === v;
-    if (!s || s.game !== "KanaTrip" || ![1,2,3,4,5,6,7,8,9,10].includes(s.version) || !valid(s.coins) || !valid(s.days) ||
+    if (!s || s.game !== "KanaTrip" || ![1,2,3,4,5,6,7,8,9,10,11].includes(s.version) || !valid(s.coins) || !valid(s.days) ||
         (s.days ? !dateOK(s.lastDay) : s.lastDay !== null) ||
         !Array.isArray(s.records) || s.records.length > stages.length) throw Error("存档格式不兼容");
     let coins = s.days * rewards.daily;
@@ -278,7 +287,7 @@ const Kana = (() => {
       return record;
     });
     const world = s.version>=4 ? s.world : 0;
-    const worldCount=s.version>=10?4:s.version>=8?3:2;
+    const worldCount=s.version>=11?5:s.version>=10?4:s.version>=8?3:2;
     if (!Number.isInteger(world) || world<0 || world>=worldCount) throw Error("世界进度无效");
     const progress={records};
     function loadWorld(list,w){
@@ -295,6 +304,7 @@ const Kana = (() => {
     progress.summer=loadWorld(s.version>=4?s.summer:[],1);
     progress.autumn=loadWorld(s.version>=8?s.autumn:[],2);
     progress.winter=loadWorld(s.version>=10?s.winter:[],3);
+    progress.coast=loadWorld(s.version>=11?s.coast:[],4);
     const review=emptyReview();
     if(s.version>=9){
       const r=s.review, bank=new Set(learned(progress).map(w=>w.word));

@@ -20,11 +20,13 @@ const Review=(()=>{
       ${button("reviewStart",(done()?"再练一轮":"开始背单词")+icon("right"),"primary","data-focus")}`);
   }
   function makeQuestion(word,mode){
+    if(word.word===word.kana && (mode==="read"||mode==="build"))mode="meaning";
     if(mode==="build" && word.kana.length<=4){
       const puzzle=Festival.wordQuestion(word,"build",4,[],Kana.shuffle);
       return {...puzzle,mode,prompt:word.word};
     }
-    return Kyoto.ask(word,mode==="build"?"read":mode,4,[],Kana.shuffle);
+    const peers=Kana.learned(save).filter(w=>w.group || w.g!==undefined);
+    return Kyoto.ask(word,mode==="build"?"read":mode,4,peers,Kana.shuffle);
   }
   function start(){
     refresh();

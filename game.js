@@ -35,7 +35,7 @@ try {
   raw = localStorage.getItem(key);
   if (raw !== null) save = Kana.validate(JSON.parse(raw));
 } catch { memoryOnly = true; }
-const names = ["五十音","进阶假名","基础词汇","基础句型"];
+const names = ["五十音","进阶假名","基础词汇","基础句型","动词入门"];
 const records = ()=>Kana.worldRecords(save,world);
 const currentPage = ()=>Math.floor(Math.min(stages.length-1,records().length)/perPage);
 let world=save.world, stages=Kana.courses[world];
@@ -109,7 +109,7 @@ function show(kind,html,cls="") {
 }
 const checked = () => save.lastDay && save.lastDay >= day();
 function toolbar() {
-  const bookName=["五十音图","进阶音图","词汇手册","句型手册"][world];
+  const bookName=["五十音图","进阶音图","词汇手册","句型手册","动词手册"][world];
   const dailyName=save.autumn.length?"每日任务":checked()?"已签到":"每日签到";
   $("#tools").innerHTML = button("shop",icon("coin")+save.coins.toLocaleString()+icon("bag"),"balance",
     `title="旅行商店" aria-label="旅行商店，余额 ${save.coins} Coin"`)+"<i></i>" +
@@ -144,14 +144,15 @@ const points = [[13,69],[27,57],[42,67],[57.5,58],[72,69],[87,57]];
 function drawMap() {
   toolbar();
   Tower.gate();
-  const pages=[springPages,Festival.pages,Kyoto.pages,Winter.pages][world];
+  const pages=[springPages,Festival.pages,Kyoto.pages,Winter.pages,Coast.pages][world];
   document.title="日语之旅 · "+names[world];
   $("#map").classList.toggle("summer",world===1);
+  $("#map").classList.toggle("coast",world===4);
   $("#map").classList.toggle("winter",world===3);
   $("#map").classList.toggle("autumn",world===2);
   $("#map").setAttribute("aria-label","世界 "+(world+1)+" "+names[world]);
   $(".ribbon").innerHTML="WORLD 0"+(world+1)+" "+icon("right");
-  $("h1").innerHTML=names[world]+`<span lang="ja">${["かな","夏祭","紅葉","雪町"][world]}</span>`;
+  $("h1").innerHTML=names[world]+`<span lang="ja">${["かな","夏祭","紅葉","雪町","海岸"][world]}</span>`;
   $("#total").innerHTML = `${icon("star")}<b>${Kana.starsIn(save,world)}</b><small>/ ${stages.length*3}</small><i></i>${icon("flag")}<b>${records().length}</b><small>/ ${stages.length}</small>`;
   const marker = Math.min(records().length,(page+1)*perPage-1);
   $("#trail").innerHTML = `<svg class="path" viewBox="0 0 1000 500" preserveAspectRatio="none" aria-hidden="true">
@@ -322,22 +323,22 @@ function dictionary(section){
       "wordUnit",`data-id="0" data-unit="${i}" data-manual="1"`)).join(""));
 }
 function grammarBook(section){
-  const tabs=Winter.pages.map((label,j)=>button("grammarBook",label,section===j?"on":"",`data-id="${j}"`));
-  const units=Winter.stages.map((s,i)=>s.boss || Math.floor(i/6)!==section?"":button("grammarCard",
+  const tabs=(world===4?Coast:Winter).pages.map((label,j)=>button("grammarBook",label,section===j?"on":"",`data-id="${j}"`));
+  const units=stages.map((s,i)=>s.boss || Math.floor(i/6)!==section?"":button("grammarCard",
     `<span><b>${levelCode(i)}　${s.title}</b><small>${s.pattern}</small></span>${icon("right")}`,"wordUnit",`data-id="0" data-unit="${i}" data-manual="1"`));
-  show("manual",`<h2 id="heading">句型手册</h2><div class="tabs grammarNav">${tabs.join("")}</div>${units.join("")}`);
+  show("manual",`<h2 id="heading">${world===4?"动词手册":"句型手册"}</h2><div class="tabs grammarNav">${tabs.join("")}</div>${units.join("")}`);
 }
 function grammarCard(i,pos,manual){
-  const s=Winter.stages[i],line=s.pool[pos],section=Math.floor(i/6);
+  const s=stages[i],line=s.pool[pos],section=Math.floor(i/6);
   const pick=(j,label,cls="")=>button("grammarCard",label,cls,`data-section="${section}" data-unit="${i}" data-id="${j}" data-manual="${Number(manual)}"`);
   const last=pos===s.pool.length-1;
   show(manual?"grammarReference":"study",heading(i,s.title)+`
     <div class="grammarRule"><strong>${s.pattern}</strong><p>${s.rule}</p></div>
     <div class="wordTabs grammarTabs">${s.pool.map((_,j)=>pick(j,j+1,pos===j?"chosen":"")).join("")}</div>
-    <div class="grammarExample"><div lang="ja">${Winter.ruby(line.left)}<mark>${Winter.ruby(line.focus)}</mark>${Winter.ruby(line.right)}</div>
-      <span>${line.zh}</span></div>
+    ${s.verb?Coast.example(s,line):`<div class="grammarExample"><div lang="ja">${Winter.ruby(line.left)}<mark>${Winter.ruby(line.focus)}</mark>${Winter.ruby(line.right)}</div>
+      <span>${line.zh}</span></div>`}
     <div class="actions">${button(manual?"grammarBook":"backToLevel",manual?"返回手册":"返回关卡","secondary",`data-id="${section}"`)}
-      ${last&&!manual?button("play","开始挑战"+icon("right"),"primary"):pick(last?0:pos+1,last?"重新学习":"下一句"+icon("right"),"primary")}</div>`,"grammarStudy");
+      ${last&&!manual?button("play","开始挑战"+icon("right"),"primary"):pick(last?0:pos+1,last?"重新学习":s.verb?"下一个":"下一句"+icon("right"),"primary")}</div>`,s.verb?"grammarStudy verbStudy":"grammarStudy");
 }
 function soundGrid(units){
   return `<div class="unitGrid">${units.map(({kana,roman})=>{
@@ -405,7 +406,7 @@ function preview(i) {
 function start(i) {
   refresh();
   if (i > records().length) { closePanel(); return toast("关卡尚未解锁"); }
-  if (world && world!==3 && typeof SpeechClips==="undefined") return toast("请等待真人录音加载完成");
+  if (world && world<3 && typeof SpeechClips==="undefined") return toast("请等待真人录音加载完成");
   clearRun();
   selected = i;
   const s = stages[i];
@@ -457,7 +458,7 @@ function question() {
     tick();
     return;
   }
-  $("#question").className = q.grammar?"grammarQuestion":q.vocab?"vocabQuestion":q.reverse?"reverse":"";
+  $("#question").className = q.verb?"grammarQuestion verbQuestion":q.grammar?"grammarQuestion":q.vocab?"vocabQuestion":q.reverse?"reverse":"";
   const prompt=q.sound?button("listen",icon("speaker")+"重听","hear",`data-clip="${q.sound}"`):q.prompt;
   $("#question").innerHTML = `<div class="prompt" lang="${q.grammar && q.mode==="ja"?"zh-CN":"ja"}">${prompt}</div>
     ${q.cue?`<div class="cue">${q.cue}</div>`:""}
@@ -559,7 +560,7 @@ function finish() {
     ${repeat?`<div>${icon("flag")}重复通关${money(repeat)}</div>`:""}</div>
     ${missed.size?`<p class="missed">再记一遍　${[...missed].join(s.boss?"<br>":"　")}</p>`:""}
     <div class="sum">${money(gain)} Coin</div>
-    ${unlocked?button("switch",["","世界二已解锁 · 前往夏日祭","世界三已解锁 · 前往秋日京都","世界四已解锁 · 前往冬日雪町"][dest]+icon("right"),"unlocked",`data-id="${dest}"`):""}
+    ${unlocked?button("switch",["","世界二已解锁 · 前往夏日祭","世界三已解锁 · 前往秋日京都","世界四已解锁 · 前往冬日雪町","世界五已解锁 · 前往晴空海岸"][dest]+icon("right"),"unlocked",`data-id="${dest}"`):""}
     <div class="actions">${button("play","再来一次","secondary")}${button(next?"continue":"close",next?"下一关":"回到地图","primary","data-focus")}</div>`);
 }
 function daily() {
@@ -587,7 +588,7 @@ function saves() {
   show("saves",`<h2 id="heading">游戏存档</h2>${stats(save)}
     <p>${memoryOnly?"浏览器存储不可用或存档异常，请及时导出进度。":"进度、购买和穿戴记录自动保存在本浏览器。"}</p>
     <div class="actions">${button("import",icon("upload")+"导入存档","secondary")}${button("export",icon("download")+"导出存档","primary")}</div>
-    <small>日语之旅 · v0.9.0</small>`);
+    <small>日语之旅 · v0.10.0</small>`);
 }
 function download() {
   refresh();
@@ -641,7 +642,7 @@ const actions = {
   worlds,switch:travel,advancedBook,basicBook:()=>book(0),tile,submit,undo,
   study, backToLevel:()=>preview(selected), listen:(_,el)=>listen(el),
   level:preview, prev:()=>changePage(page-1), next:()=>changePage(page+1), page:changePage,
-  book:()=>world===3?grammarBook(page):world===2?dictionary(page):world?advancedBook(page===0?0:page===1?1:2):book(page<2?0:1), tab:i=>{
+  book:()=>world>=3?grammarBook(page):world===2?dictionary(page):world?advancedBook(page===0?0:page===1?1:2):book(page<2?0:1), tab:i=>{
     const back = panelKind==="review";
     book(i);
     if (back) panelKind="review";

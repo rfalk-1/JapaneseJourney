@@ -60,6 +60,10 @@ const Shop = (() => {
      <path fill="none" stroke="#ffdb88" stroke-dasharray="3 5" d="M33 41L45 28H67L79 41V84H33Z"/>
      <path fill="none" stroke="#805138" stroke-width="7" d="M56 35C18 13 67 1 56 35C97 10 48 5 56 35L43 46M56 35L69 46"/>
      <path fill="none" stroke="#ffda66" stroke-width="4" d="M56 35C18 13 67 1 56 35C97 10 48 5 56 35L43 46M56 35L69 46"/>`+flower(56,64,15,"#ffe1b8"),
+    train:`<rect x="22" y="6" width="68" height="72" rx="15" fill="#168779"/><path d="M22 24H90V57H22Z" fill="#fff0ba"/><rect x="29" y="28" width="54" height="23" rx="5" fill="#9cd9eb"/><path d="M56 28V51M39 79L28 92M73 79L84 92M34 86H78M46 16H66"/><circle cx="37" cy="66" r="5" fill="#ffe87b"/><circle cx="75" cy="66" r="5" fill="#ffe87b"/>`,
+    waves:`<circle cx="56" cy="48" r="42" fill="#a0e4ff"/><circle cx="66" cy="29" r="13" stroke="none" fill="#ffaf5e"/><path d="M13 68Q28 74 36 46Q44 15 80 47Q51 40 57 65Q61 80 97 60Q70 114 13 68Z" fill="#3982c5"/><path d="M25 64Q40 64 44 43Q52 27 78 46" fill="none" stroke="#fff" stroke-width="6"/>`,
+    ticket:`<g transform="rotate(-17 56 48)"><path d="M8 18H104V37Q89 48 104 59V78H8V59Q22 48 8 37Z" fill="#ffbd59"/><path d="M77 18V78" stroke-dasharray="5 4"/><path d="M27 37H60L51 28M60 37L51 46M27 58H60" fill="none" stroke-width="5"/></g>`,
+    camera:`<path d="M9 25H32L39 12H74L80 25H103V83H9Z" fill="#405b7c"/><rect x="10" y="36" width="92" height="36" fill="#f4c991"/><circle cx="56" cy="53" r="25" fill="#fff3df"/><circle cx="56" cy="53" r="17" fill="#377d9d"/><circle cx="51" cy="47" r="6" fill="white" stroke="none"/>`,
     snow:`<g stroke="#2380b8" stroke-width="5">${Array.from({length:6},(_,j)=>`<path transform="rotate(${60*j} 56 48)" d="M56 48V7M45 16L56 27 67 16"/>`).join("")}</g><circle cx="56" cy="48" r="10" fill="#fff"/>`,
     starry:`<path d="M56 5L69 33 101 37 78 59 83 89 56 74 29 89 34 59 11 37 43 33Z" fill="#ffbd38"/><path d="M34 42L48 40 55 26" stroke="#fff9cd" stroke-width="6"/>`,
     moon:`<circle cx="56" cy="48" r="42" fill="#364679"/><path d="M62 14A34 34 0 1 0 88 58Q41 61 62 14" fill="#ffde7e"/><path d="M74 17L79 28 89 33 79 37 75 47 70 37 60 33 70 28Z" fill="#fff6b4"/>`,
@@ -83,7 +87,7 @@ const Shop = (() => {
   const picture = item=>item.word ? `<svg class="souvenirArt" viewBox="0 0 112 96" fill="none" stroke="#5d4050" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${pictures[item.id]}</svg>`:pet(item.id);
   let tab=0, region=0, selectedId=null;
   const labels=["小猫装扮","纪念品","旅行手帐"];
-  const regions=["春日富士","夏日祭","秋日京都","冬日雪町"];
+  const regions=["春日富士","夏日祭","秋日京都","冬日雪町","晴空海岸"];
   const owned=item=>Kana.owns(save,item.id);
   const available=item=>Kana.unlocked(save,item.world??0);
   const price=n=>`<span class="shopPrice">${icon("coin")}${n.toLocaleString()}</span>`;
@@ -97,7 +101,7 @@ const Shop = (() => {
     const worn = item.id===save.outfit;
     const state = worn ? icon("yes")+"穿戴中" : owned(item)? (item.word?"已收录":"已拥有") :
       !available(item)?icon("lock"):price(item.price);
-    return button("viewItem",`<span class="displayArt" style="--tint:${item.tint??["#fce9db","#e7e8fb","#ffebc2","#d5ebff"][item.world]}">${picture(item)}</span>
+    return button("viewItem",`<span class="displayArt" style="--tint:${item.tint??["#fce9db","#e7e8fb","#ffebc2","#d5ebff","#d7f4e7"][item.world]}">${picture(item)}</span>
       <strong>${item.name}</strong><small>${state}</small>`,"stock"+(worn?" worn":"")+(owned(item)?" collected":""),
       `data-item="${item.id}" ${available(item)?"":"disabled"}`);
   }

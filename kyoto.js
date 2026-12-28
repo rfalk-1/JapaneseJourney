@@ -240,7 +240,7 @@ const Kyoto = (() => {
     const key=mode==="read"||mode==="translate"?"kana":mode==="meaning"||mode==="listen"?"meaning":"word";
     const prompt=image?illustration(w.word):mode==="translate"?w.meaning:mode==="meaning"?w.kana:w.word;
     const label={word:"日语词汇",meaning:"中文释义",kana:"假名读音"}[key];
-    const peers=lessons.find(group=>group.includes(w));
+    const peers=lessons.find(group=>group.includes(w)) || bank;
     const candidates=[...shuffle(peers),...shuffle(bank)].filter(other=>other!==w && other.kana!==w.kana);
     const options=shuffle([w[key],...[...new Set(candidates.map(o=>o[key]))].filter(v=>v!==w[key]).slice(0,size-1)]);
     return {vocab:true,word:w,mode,prompt,options,answer:options.indexOf(w[key]),target:label,
