@@ -271,6 +271,7 @@ function question() {
     return;
   }
   $("#question").className = q.verb?"grammarQuestion verbQuestion":q.grammar?"grammarQuestion":q.vocab?"vocabQuestion":q.reverse?"reverse":"";
+  if(q.word?.level)$("#question").classList.add("graded",q.promptLong?"longPrompt":"shortPrompt");
   const prompt=q.sound?button("listen",icon("speaker")+"重听","hear",`data-clip="${q.sound}"`):q.prompt;
   $("#question").innerHTML = `<div class="prompt" lang="${q.grammar && q.mode==="ja"?"zh-CN":"ja"}">${prompt}</div>
     ${q.cue?`<div class="cue">${q.cue}</div>`:""}
@@ -321,6 +322,7 @@ function submit(){
 }
 function answer(id) {
   if (!run || run.busy || panelKind !== "play") return;
+  if (run.items[run.index].pitchQuiz) return;
   if (run.items[run.index].build) return tile(id);
   const q = run.items[run.index], el = $(".options").children[id];
   if (!el || el.disabled) return;
@@ -361,7 +363,9 @@ function finish() {
   if (s!==stages[i] || i>records().length) { closePanel(); return toast("存档已在其他页面更改"); }
   const dest=world+1;
   const locked=!Kana.unlocked(save,dest);
+  const lockedGifts=Kana.souvenirs.filter(item=>item.world===world && !Kana.available(save,item));
   const {earned,achieved,gain,repeat} = Kana.finish(save,i,end,errors,world);
+  const gift=lockedGifts.find(item=>Kana.available(save,item));
   const unlocked=locked && Kana.unlocked(save,dest);
   persist();
   const next = i<stages.length-1;
@@ -372,6 +376,7 @@ function finish() {
     ${repeat?`<div>${icon("flag")}重复通关${money(repeat)}</div>`:""}</div>
     ${missed.size?`<p class="missed">再记一遍　${[...missed].join(s.boss?"<br>":"　")}</p>`:""}
     <div class="sum">${money(gain)} Coin</div>
+    ${gift?`<p class="giftNotice">${icon("bag")} 商店已解锁「${gift.name}」</p>`:""}
     ${unlocked?button("switch",`第${"一二三四五六七八九十"[dest]??dest+1}章已解锁 · 前往${Worlds[dest].region}`+icon("right"),"unlocked",`data-id="${dest}"`):""}
     <div class="actions">${button("play","再来一次","secondary")}${button(next?"continue":"close",next?"下一关":"回到地图","primary","data-focus")}</div>`);
 }
@@ -415,7 +420,7 @@ $("#file").onchange = async event => {
   event.target.value = "";
   if (!file) return;
   try {
-    if (file.size>100000) throw Error();
+    if (file.size>2*1024*1024) throw Error();
     const next = Kana.validate(JSON.parse(await file.text()));
     if (panelKind !== "saves") return;
     pending = next;
@@ -442,11 +447,13 @@ function exit() {
   else if(panelKind==="grammarReference")grammarBook(Number($(".grammarTabs button").dataset.section));
   else if(panelKind==="manualCard")dictionary(Math.floor(Number($(".wordTabs button").dataset.unit)/6));
   else if(panelKind==="storeDetail") Shop.actions.backStore();
+  else if(panelKind==="deckStudy") Review.intro();
   else if(panelKind==="review" || panelKind==="study") preview(selected);
   else closePanel();
 }
 const actions = {
   reviewIntro:Review.intro,reviewStart:Review.start,reviewNext:Review.next,
+  deck:Review.select,deckStudy:Review.study,pitchKey:Tower.key,pitchSubmit:Tower.submit,
   guide,backToCard,grammarBook,grammarCard:(pos,el)=>grammarCard(Number(el.dataset.unit),pos,el.dataset.manual==="1"),
   dictionary,wordCard:(pos,el)=>vocabulary(Number(el.dataset.unit),pos,el.dataset.manual==="1"),
   tower:Tower.intro,climb:Tower.begin,
@@ -477,6 +484,11 @@ panel.addEventListener("click",event=>{
 document.addEventListener("keydown",event=>{
   if (event.repeat || event.ctrlKey || event.altKey || event.metaKey) return;
   if (run && !run.busy && !$(".exitBox")) {
+    if(run.items[run.index]?.pitchQuiz){
+      if(/^[0-9]$/.test(event.key)){event.preventDefault();Tower.key(Number(event.key))}
+      else if(event.key==="Enter"){event.preventDefault();Tower.submit()}
+      return;
+    }
     if (/^[1-9]$/.test(event.key)) answer(Number(event.key)-1);
     if (run.items[run.index]?.build && ["Backspace","Enter"].includes(event.key)){
       event.preventDefault();

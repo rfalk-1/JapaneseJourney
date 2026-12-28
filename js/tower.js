@@ -91,14 +91,12 @@ const Tower = (() => {
   function advanced(n){
     if(n>10)return spotError(n,true);
     const stages=Festival.stages;
-    if(n<=2){
-      const section=n===1?stages.slice(0,6):stages.slice(6,11);
-      return shuffle(section.flatMap(s=>Kana.questions(s).filter(q=>!q.word))).slice(0,count);
-    }
     const all=stages[23].pool;
-    const bank=n===3?stages[11].pool:n===4?stages.slice(12,18).flatMap(s=>s.pool):
-      n>=9?all.filter(w=>w.kana.length>=4):all;
-    const words=shuffle([...new Set(bank)]).slice(0,count);
+    const words=shuffle(all).slice(0,count);
+    if(n<=2){
+      const units=shuffle(stages.filter(s=>s.units.length).flatMap(s=>Kana.questions(s).filter(q=>!q.word)));
+      return words.map((w,i)=>i%2===1?units[i]:Festival.wordQuestion(w,n===1?"read":"spell",4,all,shuffle));
+    }
     const cycle=n===3?["read","spell"]:n===4?["spell","read","listen"]:
       n===5?["spell","listen"]:n===6?["listen","spell","listen"]:
       n===7?["spell","listen","build","spell"]:n<10?["listen","build","spell"]:["build","listen","build","spell"];
@@ -115,6 +113,54 @@ const Tower = (() => {
     if(config.tower==="advanced")return advanced(tier);
     if(config.tower==="vocab" && tier>10)return spotError(tier,false,true);
     return config.course().challenge(tier,shuffle);
+  }
+  // Chapter challenges use the whole syllabus, including lessons not yet cleared.
+  const pitchPool=()=>JLPT.pitchPool(Worlds[world].id);
+  function pitchQuestion(){
+    if(!run.remainingPitch?.length){
+      run.remainingPitch=shuffle(run.pitchPool);
+      if(run.remainingPitch.at(-1).clip===run.lastPitch)run.remainingPitch.unshift(run.remainingPitch.pop());
+    }
+    const w=run.remainingPitch.pop();
+    run.lastPitch=w.clip;
+    return {pitchQuiz:true,word:w,answer:w.pitch,correction:w.word+" · "+w.kana+" "+w.pitch+" 型"};
+  }
+  function showPitch(q){
+    stopVoice();
+    const w=q.word,area=$("#question");
+    const helped=run.tier===1;
+    // A following particle disambiguates flat versus final-accent nouns.
+    const cue=w.noun?"后接「が」读"+(w.pitch?"低":"高"):"本题不含尾高型";
+    area.className="pitchQuiz";
+    area.innerHTML=`<div class="pitchWord"><strong lang="ja">${w.word}</strong>
+      ${button("listen",icon("speaker"),"listen",`data-clip="${w.clip}" aria-label="重听单词"`)}</div>
+      ${helped?pitchGraph(w,w.noun):`<div class="pitchCue"><b lang="ja">${w.kana}</b> · ${cue}</div>`}
+      <p id="hint" role="status">${helped?"第几拍后由高转低？无降点填 0":"听单词，填入音调数字"}</p>
+      <div class="pitchFill"><label>音调 <input aria-label="音调数字" inputmode="none" maxlength="1" autocomplete="off" placeholder="＿"> 型</label>
+      ${button("pitchSubmit","确认","primary","disabled")}</div>
+      <div class="pitchPad">${Array.from({length:10},(_,n)=>button("pitchKey",n,"",`data-id="${n}"`)).join("")}</div>`;
+    const input=area.querySelector("input");
+    input.oninput=()=>{
+      input.value=input.value.normalize("NFKC").replace(/[^0-9]/g,"");
+      $('[data-act="pitchSubmit"]').disabled=!input.value;
+    };
+    panel.scrollTop=0;
+    run.busy=false;
+    run.start=performance.now();
+    clock();
+    listen(area.querySelector(".listen"));
+  }
+  function key(n){
+    const input=$(".pitchFill input");
+    if(!input || !run?.tower || run.busy)return;
+    input.value=n;
+    input.oninput();
+  }
+  function submit(){
+    const input=$(".pitchFill input");
+    if(!input?.value || !run?.tower || run.busy)return;
+    const q=run.items[run.index];
+    resolve(Number(input.value)===q.answer);
   }
   function gate(){
     const best=save.worlds[world].floor;
@@ -133,16 +179,18 @@ const Tower = (() => {
     refresh();
     show("towerIntro",banner("挑战模式")+hearts(lives)+`
       <p>每层一题，限时 5 秒，答对升层<br>答错或超时扣一颗心，本层换题</p>
+      ${pitchPool().length>=2?'<small class="pitchNote">整章出题 · 第 4 层起每 5 层一道音调填空</small>':""}
       <div class="towerPrizes"><span>首通 ${money(Kana.floorPrize(1))}</span><span>每 5 层翻倍 ${money(Kana.floorPrize(5))}</span></div>
       ${button("climb","从第 1 层开始"+icon("right"),"primary","data-focus")}`);
   }
   function begin(){
     refresh();
-    Voice.prepare(Worlds[world].sounds?.()||[],beginReady);
+    const pool=pitchPool();
+    Voice.prepare([...(Worlds[world].sounds?.()||[]),...pool.map(w=>w.clip)],()=>beginReady(pool));
   }
-  function beginReady(){
+  function beginReady(pool){
     clearRun();
-    run={tower:true,region:world,floor:1,hp:lives,gain:0,missed:[],index:0,tier:0};
+    run={tower:true,region:world,floor:1,hp:lives,gain:0,missed:[],index:0,tier:0,pitchPool:pool};
     show("play",`<div class="towerTitle" id="heading"></div>
       <div class="towerStats"><span id="faults"></span><b id="towerGain"></b><span id="time">${icon("clock")}<b id="elapsed"></b></span></div>
       <div class="timeBar" role="meter" aria-label="本题剩余秒数" aria-valuemin="0" aria-valuemax="5"><div></div></div>
@@ -157,9 +205,11 @@ const Tower = (() => {
       run.index=0;
       run.tier=tier;
     }
-    $("#heading").innerHTML=`<strong>第 ${run.floor} 层</strong> ${theme(tier)}`;
-    progress();
+    if(run.pitchPool.length>=2 && run.floor%5===4)run.items[run.index]=pitchQuestion();
     const q=run.items[run.index];
+    $("#heading").innerHTML=`<strong>第 ${run.floor} 层</strong> ${q.pitchQuiz?"音调填空":theme(tier)}`;
+    progress();
+    if(q.pitchQuiz)return showPitch(q);
     if(q.pairs){
       stopVoice();
       const area=$("#question");
@@ -214,7 +264,12 @@ const Tower = (() => {
       $(".timeBar").setAttribute("aria-valuenow",0);
       $(".timeBar div").style.transform="scaleX(0)";
     }
-    if(!q.build)$(".options").children[q.answer].classList.add("rightAnswer");
+    if(q.pitchQuiz){
+      const input=$(".pitchFill input");
+      input.disabled=true;
+      input.value=q.answer;
+      input.classList.add(correct?"passed":"incorrect");
+    }else if(!q.build)$(".options").children[q.answer].classList.add("rightAnswer");
     else if(correct)$(".slots").classList.add("correct");
     if(q.pairs){
       const grid=$(".options"),bad=grid.children[q.answer];
@@ -254,5 +309,5 @@ const Tower = (() => {
       <div class="reviewList"><b>再记一遍</b><p>${[...new Set(missed)].join("<br>")}</p></div>
       <div class="actions">${button("close","回到地图","secondary")}${button("climb","从第 1 层重来","primary","data-focus")}</div>`);
   }
-  return {gate,intro,begin,clock,resolve,basic,advanced};
+  return {gate,intro,begin,clock,resolve,basic,advanced,key,submit};
 })();

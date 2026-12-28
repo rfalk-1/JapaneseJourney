@@ -42,7 +42,8 @@ const Shop = (() => {
   const labels=["小猫装扮","纪念品","旅行手帐"];
   const regions=Worlds.map(w=>w.region);
   const owned=item=>Kana.owns(save,item.id);
-  const available=item=>Kana.unlocked(save,item.world??0);
+  const available=item=>Kana.available(save,item);
+  const locked=item=>icon("lock")+item.stars+" 星";
   const price=n=>`<span class="shopPrice">${icon("coin")}${n.toLocaleString()}</span>`;
   const header=()=>`<div class="shopHead"><h2 id="heading">旅行商店</h2>${price(save.coins)}</div>`;
   function open(){
@@ -53,14 +54,14 @@ const Shop = (() => {
   function card(item) {
     const worn = item.id===save.outfit;
     const state = worn ? icon("yes")+"穿戴中" : owned(item)? (item.word?"已收录":"已拥有") :
-      !available(item)?icon("lock"):price(item.price);
+      !available(item)?locked(item):price(item.price);
     return button("viewItem",`<span class="displayArt" style="--tint:${item.tint??Worlds[item.world].tint}">${picture(item)}</span>
       <strong>${item.name}</strong><small>${state}</small>`,"stock"+(worn?" worn":"")+(owned(item)?" collected":""),
       `data-item="${item.id}" ${available(item)?"":"disabled"}`);
   }
   function shelf(w){
     const group=Kana.souvenirs.filter(i=>i.world===w), open=Kana.unlocked(save,w);
-    const caption=open ? `${group.filter(owned).length} / ${group.length}` :
+    const caption=open ? `本章 ${Kana.starsIn(save,w)} 星 · 已收录 ${group.filter(owned).length} / ${group.length}` :
       `${icon("lock")} ${names[w-1]} ${Kana.starsIn(save,w-1)} / ${Worlds[w].stars} 星`;
     return `<div class="shelf"><strong>${regions[w]}</strong><small>${caption}</small></div>
       <div class="stockList gifts">${group.map(card).join("")}</div>`;
@@ -74,8 +75,8 @@ const Shop = (() => {
         ${button("albumPage",icon("right"),"",'aria-label="下一页" data-id="1" '+(region===regions.length-1?"disabled":""))}</div>
       <div class="stamps">${group.map(item=>button("viewItem",
         `${picture(item)}<strong lang="ja">${owned(item)?item.word:item.name}</strong>
-         <small>${owned(item)?item.kana:open?"去收集":icon("lock")}</small>`,
-        "stamp"+(owned(item)?" stamped":""),`data-item="${item.id}" ${open?"":"disabled"}`)).join("")}</div></div>`;
+         <small>${owned(item)?item.kana:available(item)?"去收集":locked(item)}</small>`,
+        "stamp"+(owned(item)?" stamped":""),`data-item="${item.id}" ${available(item)?"":"disabled"}`)).join("")}</div></div>`;
   }
   function browse(n){
     tab=n;

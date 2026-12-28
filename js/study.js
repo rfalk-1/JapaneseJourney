@@ -82,7 +82,7 @@ function pitchLesson(w){
     <small>图中高低为东京式示意，真人录音可能有口音差异。</small>`;
 }
 function pitchExamples(){
-  const examples=[["水","无降点，が 也高"],["夢","末拍后降，が 低"],["窓","首拍高，随后降"],["卵","词中降，末拍低"]];
+  const examples=[["水","无降点，が 也高"],["夢","末拍后降，が 低"],["窓","首拍高，随后降"],["図書館","词中降，末拍低"]];
   return `<p>看降点的位置就能分辨音型。试着在词后加上助词「が」，红点高，绿点低。</p>
     ${examples.map(([word,rule])=>{
       const w=Kyoto.all.find(w=>w.word===word);

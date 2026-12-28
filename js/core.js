@@ -3,6 +3,7 @@
 const Kana=(()=>{
   const worlds=typeof Worlds!=="undefined"?Worlds:require("./worlds.js");
   const saves=typeof Saves!=="undefined"?Saves:require("./save.js");
+  const jlpt=typeof JLPT!=="undefined"?JLPT:require("./jlpt.js");
   const modules=worlds.map(w=>w.course());
   const courses=modules.map(m=>m.stages);
   const {rows,scripts,stages,shuffle,alternatives}=modules[0];
@@ -18,7 +19,8 @@ const Kana=(()=>{
     ["festival","花火浴衣",550,"#e6e5ff"],["shrine","神社巫女",600,"#ffe1d4"]
   ].map(([id,name,price,tint])=>({id,name,price,tint}));
   const souvenirs=modules.flatMap((m,world)=>(m.souvenirs||[]).map(
-    ([id,name,price,word,kana,roman,example,translation])=>({id,name,price,world,word,kana,roman,example,translation})));
+    ([id,name,price,word,kana,roman,example,translation],i)=>({id,name,price,world,word,kana,roman,example,translation,
+      stars:Math.ceil(courses[world].length*3*(i+1)/m.souvenirs.length)})));
   const goods=[...outfits,...souvenirs];
   // Version 1 used a different challenge format. Only later times are comparable.
   const fastest = r => {
@@ -40,9 +42,11 @@ const Kana=(()=>{
     return gain;
   }
   const owns = (save,id) => id==="scarf" || save.owned.includes(id);
+  const available=(save,item)=>owns(save,item.id) || !item.word ||
+    (unlocked(save,item.world) && starsIn(save,item.world)>=item.stars);
   function buy(save,id) {
     const item=goods.find(g=>g.id===id);
-    if (!item || owns(save,id) || save.coins<item.price || !unlocked(save,item.world??0)) return false;
+    if (!item || owns(save,id) || save.coins<item.price || !available(save,item)) return false;
     save.coins-=item.price;
     save.owned.push(id);
     if (!item.word) save.outfit=id;
@@ -70,10 +74,12 @@ const Kana=(()=>{
     return [...new Set(words)];
   }
   const dueIn=(r,today)=>intervals[r.step]-(Date.parse(today)-Date.parse(r.date))/86400000;
-  function reviewDeck(save,today=day()){
-    const pool=learned(save);
+  const reviewKey=w=>w.id??w.word;
+  const reviewPool=(save,level)=>level?(worldRecords(save,2).length?jlpt.pool(level):[]):learned(save);
+  function reviewDeck(save,today=day(),level=""){
+    const pool=reviewPool(save,level);
     const rank=w=>{
-      const r=save.review.words[w.word];
+      const r=save.review.words[reviewKey(w)];
       if(!r)return 2;
       if(!r.step)return 0;
       return dueIn(r,today)<=0?1:3;
@@ -83,8 +89,8 @@ const Kana=(()=>{
     const deck=shuffle(pool).sort((a,b)=>{
       const d=rank(a)-rank(b);
       if(d)return d;
-      if(rank(a)===2)return order.get(b)-order.get(a);
-      return dueIn(save.review.words[a.word],today)-dueIn(save.review.words[b.word],today);
+      if(rank(a)===2)return level?a.index-b.index:order.get(b)-order.get(a);
+      return dueIn(save.review.words[reviewKey(a)],today)-dueIn(save.review.words[reviewKey(b)],today);
     });
     return shuffle(deck.slice(0,20));
   }
@@ -92,10 +98,11 @@ const Kana=(()=>{
     save.review.words[word]={date:today,step:0};
   }
   function completeReview(save,deck,missed,today=day()){
-    const bank=new Set(learned(save));
+    const bank=new Set(reviewPool(save,deck[0]?.level));
     if(!deck.length || deck.some(w=>!bank.has(w)))return 0;
     const review=save.review;
-    for(const {word} of deck){
+    for(const w of deck){
+      const word=reviewKey(w);
       if(missed.has(word)){missReview(save,word,today);continue;}
       const r=review.words[word];
       if(!r || dueIn(r,today)<=0)
@@ -123,10 +130,10 @@ const Kana=(()=>{
     return {achieved, earned, repeat, gain};
   }
   function validate(s){
-    return saves.validate(s,{courses,unlocked,rewards,learned,intervals,towerTotal,goods,outfits,owns});
+    return saves.validate(s,{courses,unlocked,rewards,learned,intervals,towerTotal,goods,outfits,owns,validId:jlpt.validId});
   }
   return {rows, stages, scripts, questions, rewards, fresh, total, day, checkin, finish, validate, fastest,
-    unlocked,worldRecords,starsIn,outfits,souvenirs,goods,owns,buy,equip,
+    unlocked,worldRecords,starsIn,outfits,souvenirs,goods,owns,available,buy,equip,reviewKey,reviewPool,
     climb,floorPrize,alternatives,shuffle,courses,learned,reviewDeck,missReview,completeReview};
 })();
 if (typeof module !== "undefined") module.exports = Kana;

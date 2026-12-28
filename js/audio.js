@@ -1,8 +1,21 @@
 "use strict";
 
-// A pack is loaded at most once. A failed load can be retried without reloading the game.
+// Concurrent requests for a pack share a single download. Failed loads can be retried.
 const Voice=(()=>{
   const inFlight=new Map();
+  // Keep recent graded packs in memory. Chapter audio stays available independently.
+  const loaded=new Map();
+  function register(file,clips){
+    Object.assign(SpeechClips,clips);
+    loaded.set(file,Object.keys(clips));
+    const capacity=file.includes("/s")?3:24;
+    const family=[...loaded.keys()].filter(f=>f.includes("/s")===file.includes("/s"));
+    if(family.length>capacity){
+      const oldest=family[0];
+      for(const key of loaded.get(oldest))delete SpeechClips[key];
+      loaded.delete(oldest);
+    }
+  }
   function load(file){
     if(!file)return Promise.reject(Error("未找到录音"));
     if(!inFlight.has(file)){
@@ -19,8 +32,16 @@ const Voice=(()=>{
   }
   function ensure(keys){
     const missing=keys.filter(k=>k&&!SpeechClips[k]);
+    for(const key of keys){
+      const file=key && JLPT.pack(key);
+      if(file && loaded.has(file)){
+        const data=loaded.get(file);
+        loaded.delete(file);
+        loaded.set(file,data);
+      }
+    }
     if(!missing.length)return null;
-    return Promise.all([...new Set(missing.map(k=>AudioIndex[k]))].map(load)).then(()=>{
+    return Promise.all([...new Set(missing.map(k=>AudioIndex[k]||JLPT.pack(k)))].map(load)).then(()=>{
       if(missing.some(k=>!SpeechClips[k]))throw Error("录音包不完整");
     });
   }
@@ -47,10 +68,10 @@ const Voice=(()=>{
     });
   }
   function warm(container){
-    const keys=[...container.querySelectorAll("[data-clip]")].map(el=>el.dataset.clip);
+    const keys=[...container.querySelectorAll("[data-clip]:not([data-lazy])")].map(el=>el.dataset.clip);
     ensure(keys)?.catch(()=>{});
   }
-  return {ensure,prepare,warm};
+  return {ensure,prepare,warm,load,register};
 })();
 
 let playing=null,voiceRequest=0;

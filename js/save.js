@@ -1,14 +1,14 @@
 "use strict";
 
 const Saves=(()=>{
-  const version=12;
+  const version=13;
   const emptyReview=()=>({last:null,days:0,words:{}});
   function fresh(count){
     return {game:"KanaTrip",version,coins:0,lastDay:null,days:0,world:0,review:emptyReview(),
       worlds:Array.from({length:count},()=>({records:[],floor:0})),owned:[],outfit:"scarf"};
   }
   function readProgress(s,count){
-    if(s.version===version){
+    if(s.version>=12){
       if(!Array.isArray(s.worlds)||!s.worlds.length||s.worlds.length>count)throw Error("章节进度无效");
       return s.worlds;
     }
@@ -97,7 +97,8 @@ const Saves=(()=>{
       if(!r || !valid(r.days) || (r.days?(!dateOK(r.last)||!bank.size):r.last!==null) ||
         !r.words || typeof r.words!=="object" || Array.isArray(r.words))throw Error("背词记录无效");
       for(const [word,item] of Object.entries(r.words)){
-        if(!bank.has(word) || !item || !dateOK(item.date) || !valid(item.step) || item.step>=intervals.length)
+        const graded=s.version>=13 && progress.worlds[2]?.records.length && context.validId(word);
+        if((!bank.has(word) && !graded) || !item || !dateOK(item.date) || !valid(item.step) || item.step>=intervals.length)
           throw Error("词汇进度无效");
         review.words[word]={date:item.date,step:item.step};
       }
