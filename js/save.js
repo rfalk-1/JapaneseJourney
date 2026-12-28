@@ -9,7 +9,7 @@ const Saves=(()=>{
   }
   function readProgress(s,count){
     if(s.version===version){
-      if(!Array.isArray(s.worlds)||!s.worlds.length||s.worlds.length>count)throw Error("世界进度无效");
+      if(!Array.isArray(s.worlds)||!s.worlds.length||s.worlds.length>count)throw Error("章节进度无效");
       return s.worlds;
     }
     // Versions 1–11 used separate season names. Preserve their original unlock and reward history.
@@ -68,12 +68,12 @@ const Saves=(()=>{
     });
     const world = s.version>=4 ? s.world : 0;
     const worldCount=saved.length;
-    if (!Number.isInteger(world) || world<0 || world>=worldCount) throw Error("世界进度无效");
+    if (!Number.isInteger(world) || world<0 || world>=worldCount) throw Error("章节进度无效");
     const progress=fresh(courses.length);
     progress.worlds[0].records=records;
     function loadWorld(list,w){
       if (!Array.isArray(list) || list.length>courses[w].length ||
-          ((world===w || list.length) && !unlocked(progress,w))) throw Error("世界进度无效");
+          ((world===w || list.length) && !unlocked(progress,w))) throw Error("章节进度无效");
       return list.map((r,i)=>{
         if (!r || !Array.isArray(r.stars) || r.stars.length!==3 || !r.stars[0] ||
             !r.stars.every(v=>typeof v==="boolean") || !valid(r.best) || !valid(r.clears) || !r.clears ||

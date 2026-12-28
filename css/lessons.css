@@ -155,8 +155,10 @@
 
 
 /* Verb practice */
-.worlds .destination{padding-block:9px;margin-top:11px}
-.worlds .destination strong{font-size:21px;margin:2px 0}
+dialog.worlds{padding:19px 18px 12px}
+.chapters{position:relative;max-height:calc(91dvh - 78px);padding:0 6px 7px;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin}
+.worlds .destination{padding-block:clamp(6px,1dvh,10px);margin-top:9px;line-height:1.22}
+.worlds .destination strong{font-size:20px;margin:2px 0}
 .verbStudy .grammarRule{background:#e1f4f0;border-color:#c7e9e4}
 .verbStudy .grammarRule strong{color:#146c61}
 .verbStudy .wordTabs .chosen{background:#157c72}
@@ -186,7 +188,7 @@
  .towerPlay .verbPairs .options b{font-size:12px}
 }
 @media(max-height:685px){
- .worlds{padding:18px 16px}
+ dialog.worlds{padding:18px 16px}
  .worlds .destination{padding:7px 12px;margin-top:10px}
  .worlds .destination strong{font-size:17px;margin-block:1px}
  .worlds .destination span span{font-size:12px}

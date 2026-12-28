@@ -20,10 +20,13 @@ const Worlds=[
     errorTitle:"变形辨误",errorKind:"ます系列变形",pairClass:"verbPairs"},
   {id:6,name:"日常行动",region:"暮色东京",stamp:"東京",theme:"tokyo",tint:"#fde0cc",stars:36,
     course:()=>Tokyo,book:"助词手册",openBook:p=>grammarBook(p),
-    errorTitle:"短语辨误",errorKind:"短语释义",pairClass:"verbPairs"}
+    errorTitle:"短语辨误",errorKind:"短语释义",pairClass:"verbPairs"},
+  {id:7,name:"描述与比较",region:"富良野花田",stamp:"花畑",theme:"furano",tint:"#e9ddff",stars:36,
+    course:()=>Furano,book:"句型手册",openBook:p=>grammarBook(p),
+    errorTitle:"表达辨误",errorKind:"短语释义",pairClass:"verbPairs"}
 ];
 Worlds.forEach((entry,index)=>{
-  if(entry.id!==index+1)throw Error("世界编号不连续");
+  if(entry.id!==index+1)throw Error("章节编号不连续");
   entry.path="worlds/world"+String(entry.id).padStart(2,"0")+"/";
   if(typeof module!=="undefined")entry.course=()=>require("../"+entry.path+"course.js");
 });

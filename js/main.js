@@ -7,7 +7,7 @@ const key = "kana.trip.v1";
 const perPage = 6;
 const icons = {
   bag:'<path d="M4 8h16l1 13H3ZM8 10V7a4 4 0 0 1 8 0v3"/>',
-  worlds:'<circle cx="12" cy="12" r="9.5"/><ellipse cx="12" cy="12" rx="4.3" ry="9.5"/><path d="M3 12h18"/>',
+  worlds:'<path d="M3 4h18v16H3zM7 8h1m3 0h6M7 12h1m3 0h6M7 16h1m3 0h6"/>',
   speaker:'<path d="M3 9h4l5-4v14l-5-4H3Z" fill="currentColor"/><path d="M16 8q4 4 0 8M19 5q7 7 0 14"/>',
   crown:'<path d="m2 6 5.5 4L12 3l4.5 7L22 6l-3 12H5Z" fill="#ffcf3a" stroke="#ac5726"/><path d="M6 21h12" stroke="#ac5726"/>',
   calendar:'<rect x="3" y="5" width="18" height="16" rx="3"/><path d="M7 3v4m10-4v4M3 10h18m-12 5 2 2 4-4"/>',
@@ -115,21 +115,24 @@ function toolbar() {
   const dailyName=Kana.worldRecords(save,2).length?"每日任务":checked()?"已签到":"每日签到";
   $("#tools").innerHTML = button("shop",icon("coin")+save.coins.toLocaleString()+icon("bag"),"balance",
     `title="旅行商店" aria-label="旅行商店，余额 ${save.coins} Coin"`)+"<i></i>" +
-    button("worlds",icon("worlds")+"<span>世界</span>","","aria-label='切换世界'")+
+    button("worlds",icon("worlds")+"<span>章节</span>","","aria-label='切换章节'")+
     button("book",icon("book")+"<span>"+bookName+"</span>","",`aria-label="${bookName}"`)+
     button("daily",icon("calendar")+"<span>"+dailyName+"</span>",checked() && (!Kana.worldRecords(save,2).length || Review.done())?"":"dot",`aria-label="${dailyName}"`)+
     button("save",icon("save")+"<span>存档</span>",memoryOnly?"dot":"","aria-label='存档'");
 }
 function worlds() {
   refresh();
-  show("worlds",`<h2 id="heading">选择世界</h2>`+names.map((name,w)=>{
+  show("worlds",`<h2 id="heading">选择章节</h2><div class="chapters">`+names.map((name,w)=>{
     const open=Kana.unlocked(save,w);
     const info=open ? `${icon("star")}${Kana.starsIn(save,w)} / ${Kana.courses[w].length*3}　${icon("flag")}${Kana.worldRecords(save,w).length} / ${Kana.courses[w].length}` :
       `${icon("lock")} ${names[w-1]} ${Kana.starsIn(save,w-1)} / ${Worlds[w].stars} 星`;
-    return button("switch",`<span><small>WORLD ${String(w+1).padStart(2,"0")}</small><strong>${name}</strong>
+    return button("switch",`<span><small>CHAPTER ${String(w+1).padStart(2,"0")}</small><strong>${name}</strong>
       <span>${info}</span></span>${icon(w===world?"yes":open?"right":"lock")}`,
       "destination w"+w+(w===world?" here":""),`data-id="${w}" ${open?"":"disabled"}`);
-  }).join(""));
+  }).join("")+"</div>");
+  const list=panel.querySelector(".chapters");
+  const active=list.querySelector(".here");
+  list.scrollTop=active.offsetTop-(list.clientHeight-active.offsetHeight)/2;
 }
 function travel(w){
   refresh();
@@ -156,8 +159,8 @@ function drawMap() {
   const pages=config.course().pages;
   document.title="日语之旅 · "+config.name;
   $("#map").className=config.theme+" w"+world;
-  $("#map").setAttribute("aria-label","世界 "+(world+1)+" "+names[world]);
-  $(".ribbon").innerHTML="WORLD "+String(world+1).padStart(2,"0")+" "+icon("right");
+  $("#map").setAttribute("aria-label","第"+(world+1)+"章 "+names[world]);
+  $(".ribbon").innerHTML="CHAPTER "+String(world+1).padStart(2,"0")+" "+icon("right");
   $("h1").innerHTML=names[world]+`<span lang="ja">${config.stamp}</span>`;
   $("#total").innerHTML = `${icon("star")}<b>${Kana.starsIn(save,world)}</b><small>/ ${stages.length*3}</small><i></i>${icon("flag")}<b>${records().length}</b><small>/ ${stages.length}</small>`;
   const marker = Math.min(records().length,(page+1)*perPage-1);
@@ -369,7 +372,7 @@ function finish() {
     ${repeat?`<div>${icon("flag")}重复通关${money(repeat)}</div>`:""}</div>
     ${missed.size?`<p class="missed">再记一遍　${[...missed].join(s.boss?"<br>":"　")}</p>`:""}
     <div class="sum">${money(gain)} Coin</div>
-    ${unlocked?button("switch",`世界${"一二三四五六七八九十"[dest]??dest+1}已解锁 · 前往${Worlds[dest].region}`+icon("right"),"unlocked",`data-id="${dest}"`):""}
+    ${unlocked?button("switch",`第${"一二三四五六七八九十"[dest]??dest+1}章已解锁 · 前往${Worlds[dest].region}`+icon("right"),"unlocked",`data-id="${dest}"`):""}
     <div class="actions">${button("play","再来一次","secondary")}${button(next?"continue":"close",next?"下一关":"回到地图","primary","data-focus")}</div>`);
 }
 function daily() {

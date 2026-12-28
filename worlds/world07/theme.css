@@ -1,0 +1,14 @@
+.w6 .journalHead:before{background-image:linear-gradient(#38306740,#39205dba),var(--map)}
+.furano .world{left:24%;top:6%;gap:clamp(6px,1.1vh,13px)}
+.furano h1{font-size:3.34em;color:#412960;text-shadow:0 2px #fffbdf,0 0 14px #fffbed}
+.furano h1 span{background:#fff6cf;text-shadow:none}
+.furano .locked .disc{background:linear-gradient(#9887cf,#6f5ca4)}
+.furano .boss.locked .disc{background:linear-gradient(#b376bd,#814885)}
+.furano #petals i{width:8px;height:13px;background:linear-gradient(150deg,#f1daff,#9465da);transform:rotate(20deg)}
+.furano #towerGate{color:#4b3372;background:#fff7e9;box-shadow:0 4px #9774af,0 7px 16px #38225240}
+.furano #towerGate:hover{background:#f4edff}
+.furano #towerGate small{color:#77537d}
+@media(max-aspect-ratio:4/5),(max-width:660px){
+ .furano .world{left:30%;top:5.2%}
+ .furano h1{font-size:2.75em}
+}
