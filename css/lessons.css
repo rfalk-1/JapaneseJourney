@@ -68,8 +68,6 @@
 .wordExample{border-top:1px dashed #dcb381;margin:18px 6px 0;padding-top:12px;line-height:1.8;color:#606e82;font-size:15px}
 .wordExample b{font-size:18px;color:var(--ink)}
 .wordStudy .actions{margin-top:14px}
-.wordPaper .vocabArt{width:80px;display:block;margin:0 auto 6px}
-.vocabQuestion .vocabArt{height:100%;width:90px;max-height:inherit}
 .advancedPlay.play #question.vocabQuestion .prompt{font-size:clamp(28px,7vw,46px);max-height:82px}
 .advancedPlay.play #question.vocabQuestion .options button{font-size:clamp(16px,4.5vw,23px);white-space:normal;line-height:1.23;padding:14px 4px 6px}
 .wordUnit{width:100%;justify-content:space-between;border-top:1px dashed #d8d5bc;text-align:left;padding:13px 5px}
@@ -82,7 +80,6 @@
  .wordTabs{gap:4px;margin:10px 0}
  .wordStudy h2{font-size:18px}
  .wordPaper{padding:11px 6px}
- .wordPaper .vocabArt{width:62px}
  .wordExample b{font-size:16px}
  .wordMeaning,.pronunciation{font-size:16px}
  .wordStudy .actions{margin-top:8px}
@@ -98,7 +95,6 @@
  .advancedPlay.play #question.vocabQuestion .prompt{max-height:48px}
  .wordStudy .kicker{margin-bottom:3px}
  .wordExample{margin-top:10px;padding-top:6px}
- .wordPaper .vocabArt{width:44px}
  .wordStudy .actions button{padding-block:9px}
  .wordStudy .credit{margin-top:10px}
 }
@@ -209,4 +205,21 @@
  .verbExample .fourForms div{padding:5px 0}
  .verbExample .fourForms small{font-size:12px}
  .verbStudy .grammarRule p{line-height:1.44}
+}
+
+.verbGuide{margin:10px 0;color:#38566a;font-size:14px;text-align:left;line-height:1.65}
+.verbGuide summary{color:#146c61;font-weight:700;cursor:pointer;text-align:center;padding:4px}
+.verbGuide summary:hover{text-decoration:underline;text-underline-offset:3px}
+.verbGuide[open]{background:#f1f7ef;padding:8px 14px;border-radius:14px}
+.verbGuide p,.guide .verbGuide p{margin:6px 0;color:inherit;font-size:inherit}
+.verbGuide ol{padding-left:1.55em;margin:8px 0}
+.verbGuide li{margin:9px 0}
+.verbGuide li b{display:block}
+.verbGuide li::marker,.verbGuide b,.guide .verbGuide b{color:#146c61;font-weight:700}
+.verbStudy .grammarRule p{text-align:left;text-wrap:pretty}
+.verbExample div:has(>mark){flex-direction:column;gap:3px}
+@media(max-width:480px),(max-height:685px){
+ .verbGuide{font-size:13px;margin:5px 0}
+ .verbGuide[open]{padding:6px 10px}
+ .verbStudy .grammarRule{padding-inline:12px}
 }

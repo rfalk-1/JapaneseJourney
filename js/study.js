@@ -43,10 +43,9 @@ function vocabulary(i,pos,manual){
   if(s.boss || !w)return;
   currentCard={i,pos,manual,w};
   const pick=(j,content,cls="")=>button("wordCard",content,cls,`data-id="${j}" data-unit="${i}" data-manual="${Number(manual)}"`);
-  const art=Kyoto.drawings[w.word]?Kyoto.illustration(w.word):"";
   show(manual?"manualCard":"study",heading(i,s.title)+
     `<div class="wordTabs">${s.pool.map((_,j)=>pick(j,j+1,j===pos?"chosen":"")).join("")}</div>
-    <div class="wordPaper">${art}<strong lang="ja">${w.word}</strong>
+    <div class="wordPaper"><strong lang="ja">${w.word}</strong>
     <div class="pronunciation"><b lang="ja">${w.kana}</b>
     ${button("guide",pitchMark(w.pitch),"pitchLink",`data-id="0" aria-label="查看 ${w.pitch} 型音调说明"`)}
     ${button("listen",icon("speaker"),"listen",`data-clip="${w.clip}" aria-label="播放${w.word}"`)}</div>
@@ -96,10 +95,8 @@ function verbLesson(w){
     <div class="guideExample"><b>${w.group}动词</b>
       <strong lang="ja">${w.word} → ${w.polite}</strong>
       <span lang="ja">${w.kana} → ${w.politeKana}</span></div>
-    <p><b>一类 · 五段</b>　词尾换到同行的い段，加ます。例「書く → 書きます」。</p>
-    <p><b>二类 · 一段</b>　以る结尾，前一假名在い段或え段。去る加ます。例「見る → 見ます」。</p>
-    <p><b>三类 · 不规则</b>　する → します，来る（くる）→ 来ます（きます）。</p>
-    <small>也有符合一段外形的五段动词，如「帰る → 帰ります」。</small>`;
+    ${Coast.classification}
+    <p>变成礼貌形时，五段把词尾换到同行的い段再加 ます，一段去掉 る 再加 ます。三类单独记，する → します，来る → 来ます（きます）。</p>`;
 }
 function guide(tab){
   const {w}=currentCard;
@@ -132,6 +129,7 @@ function grammarCard(i,pos,manual){
   const last=pos===s.pool.length-1;
   show(manual?"grammarReference":"study",heading(i,s.title)+`
     <div class="grammarRule"><strong>${s.pattern}</strong><p>${s.rule}</p></div>
+    ${s.verb?Worlds[world].course().classification:""}
     <div class="wordTabs grammarTabs">${s.pool.map((_,j)=>pick(j,j+1,pos===j?"chosen":"")).join("")}</div>
     ${s.verb?Worlds[world].course().example(s,line):`<div class="grammarExample"><div lang="ja">${Worlds[world].course().ruby(line.left)}<mark>${Worlds[world].course().ruby(line.focus)}</mark>${Worlds[world].course().ruby(line.right)}</div>
       <span>${line.zh}</span></div>`}

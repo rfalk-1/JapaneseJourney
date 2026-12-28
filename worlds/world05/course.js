@@ -12,12 +12,12 @@ const Coast=(()=>{
     const pool=words.split(" ").map((word,i)=>({v:verbs.get(word),form:Array.isArray(form)?form[i]:form}));
     stages.push({title,pattern,rule,pool,mode});
   }
-  unit("认识三类动词","一类五段 · 二类一段 · 三类不规则","分类决定动词怎么变形。先认出 する 和 来る。其余动词里，不以 る 结尾的是五段，以 る 结尾的还要再看。","書く 食べる 来る 飲む 見る する","group");
-  unit("五段的词尾","う・く・ぐ・す・つ・ぬ・ぶ・む・る","五段动词可能以这九个假名结尾。读一遍词典形，留意最后一拍。","買う 泳ぐ 話す 待つ 死ぬ 遊ぶ","tail");
-  unit("一段的线索","い段／え段 ＋ る","一段动词都以 る 结尾，前一拍是い段或え段音。比如 見る 的 み 和 食べる 的 べ。符合这个外形的词也可能是五段。","起きる 信じる 生きる 出る 寝る 助ける","vowel");
-  unit("容易误判的る","帰る 是五段，出る 是一段","帰る、入る、走る、知る 虽然看起来像一段，却是五段。和词义一起记最稳妥。","帰る 出る 入る 見る 走る 知る","group");
-  unit("两个不规则动词","する・来る（くる）","する 和 来る 的变形要单独记。勉強する、参加する 等“名词＋する”也按 する 变形。","する 来る 勉強する 参加する 寝坊する 掃除する","irregular");
-  unit("分类练习","先认三类，再检查る","先找 する 和 来る。其余词里，非 る 结尾归五段。る 结尾要检查前一拍和例外。","分かる 忘れる 寝坊する 考える 作る 伝える","group");
+  unit("认识三类动词","从词典形看动词类别","动词原形也叫词典形，末尾假名都在う段。先找出三类动词，如来る、する、勉強する。其余动词中，い段或え段＋る 通常归二类（一段），其他归一类（五段）。","書く 食べる 来る 飲む 見る する","group");
+  unit("一类动词 · 五段","う・く・ぐ・す・つ・ぬ・ぶ・む・る","这九个假名都在う段。前八个作词尾时，一定是五段动词。排除三类后，「る」前是あ段、う段或お段的也归五段，如分かる、作る、守る。","買う 泳ぐ 話す 待つ 死ぬ 遊ぶ","tail");
+  unit("二类动词 · 一段","い段或え段 ＋ る","「る」前是い段或え段的动词，多数归二类。二类中，い段＋る 叫上一段，え段＋る 叫下一段。两者的变形方法相同。","起きる 信じる 生きる 出る 寝る 助ける","vowel");
+  unit("容易误判的「る」","同读「きる」，类别也会不同","切る（きる，切断）是一类，着る（きる，穿）是二类。只看读音有时分不出类别。把帰る、入る、走る、知る和词义一起记作五段动词。","帰る 出る 入る 見る 走る 知る","group");
+  unit("三类动词 · 不规则","カ变「来る」与サ变「する」","来る（くる，来）和する（做）各有自己的变形。勉強、参加等表示动作的名词可以接する，整个词按する变形。查词典时可留意「自サ」「他サ」等标记。","する 来る 勉強する 参加する 寝坊する 掃除する","irregular");
+  unit("分类练习","先认三类，再看词尾和前一拍","排除三类后，词尾不是「る」的归一类。「る」前是あ、う、お段的也归一类，是い、え段的通常归二类。遇到新词，记得查一下是否为五段例外。","分かる 忘れる 寝坊する 考える 作る 伝える","group");
   unit("五段换到い段","う → い　く → き　ぐ → ぎ","跟不熟悉的人说话时常用礼貌形。五段动词的词尾换成同行的い段音，再加 ます。","買う 行く 泳ぐ 使う 聞く 歩く","form");
   unit("容易写错的词尾","す → し　つ → ち　ぬ → に","す 和 つ 分别换成 し 和 ち。ぬ 换成 に，然后统一接 ます。","話す 待つ 死ぬ 歌う 書く 思う","form");
   unit("五段的ぶ、む、る","ぶ → び　む → み　る → り","五段的 る 要换成 り，不能直接去掉。ぶ、む 分别换成 び、み。","遊ぶ 読む 帰る 叫ぶ 飲む 守る","form");
@@ -82,7 +82,32 @@ const Coast=(()=>{
   const polite=(v,n)=>v.stem+endings[n];
   const reading=(v,n)=>v.sound+endings[n];
   const tail=v=>v.kana.at(-1);
-  const segment=v=>"いきぎしじちにひびぴみり".includes(v.kana.at(-2))?"い段":"え段";
+  const rows=["あかがさざただなはばぱまやらわ","いきぎしじちぢにひびぴみり","うくぐすずつづぬふぶぷむゆる","えけげせぜてでねへべぺめれ","おこごそぞとどのほぼぽもよろを"];
+  const segment=v=>rows.find(row=>row.includes(v.kana.at(-2)))[0]+"段";
+  function reason(v){
+    if(v.g===2)return v.word==="来る"?"来る（くる）是カ变动词":v.word==="する"?"する 是サ变动词":v.word.slice(0,-2)+" ＋ する，按サ变规则变形";
+    if(tail(v)!=="る")return "词尾是「"+tail(v)+"」，可直接判断为五段";
+    const row=segment(v);
+    const clue="「"+v.kana.at(-2)+"」在"+row;
+    if(v.g===1)return clue+"，属于"+(row==="い段"?"上一段":"下一段");
+    return clue+(row==="い段"||row==="え段"?"，这个词是五段例外":"，加「る」归五段");
+  }
+  const classification=`<details class="verbGuide">
+    <summary>动词分类速查</summary>
+    <p>先读词典形。末尾假名都在う段，元音都是 u，如「く」读 ku，「む」读 mu。</p>
+    <ol>
+      <li><b>先认三类 · 不规则动词</b>
+        来る（くる）是カ变。する 和 勉強する、掃除する 等是サ变。只有部分名词能这样接 する。</li>
+      <li><b>再看哪些一定是一类 · 五段动词</b>
+        以 う、く、ぐ、す、つ、ぬ、ぶ、む 结尾，如書く、飲む。<br>
+        排除三类后，あ段、う段、お段 ＋ る 也归一类，如分かる（わかる）、作る（つくる）、守る（まもる）。</li>
+      <li><b>い段或え段 ＋ る，多数归二类 · 一段动词</b>
+        い段 ＋ る → 上一段，如見る（みる）。<br>
+        え段 ＋ る → 下一段，如食べる（たべる）。<br>
+        按「あいうえお」的顺序，い在う之前，え在う之后。上一段和下一段的变形方法相同。</li>
+    </ol>
+    <p><b>记住五段例外</b>　切る（きる，切断）、帰る（かえる，回去）、走る（はしる，跑）都归一类。和切る同音的着る（きる，穿）归二类。</p>
+  </details>`;
   const first=s=>["group","tail","vowel","irregular"].includes(s.mode);
   function example(s,line){
     const {v,form:n,zh,left}=line;
@@ -93,8 +118,7 @@ const Coast=(()=>{
         ${labels.map((label,j)=>`<div><small>${label}</small><b lang="ja">${v.word==="来る"?"<ruby>来<rt>き</rt></ruby>":v.stem}<mark>${endings[j]}</mark></b></div>`).join("")}
       </div></div>`;
     }
-    const gloss=s.mode==="tail"?"词尾「"+tail(v)+"」":s.mode==="vowel"?"「"+v.kana.at(-2)+"」在"+segment(v):
-      first(s)?[tail(v)==="る"?"る → り":"词尾「"+tail(v)+"」","去掉る",v.word==="来る"?"カ变动词":"サ变动词"][v.g]:reading(v,n);
+    const gloss=first(s)?reason(v):reading(v,n);
     const end=zh?.endsWith("？")?"か。":"。";
     return `<div class="grammarExample verbExample">
       ${base}
@@ -197,7 +221,7 @@ const Coast=(()=>{
     const words=stages.slice(0,count).flatMap(s=>s.boss?[]:s.pool.map(l=>l.v));
     return [...new Set(words)];
   }
-  return {stages,pages,questions,challenge,themes,example,all,learned};
+  return {stages,pages,questions,challenge,themes,classification,example,all,learned};
 })();
 
 Coast.emblem=`<svg class="towerIcon" viewBox="0 0 100 100" aria-hidden="true" stroke="#25495d" stroke-width="3" stroke-linejoin="round">
