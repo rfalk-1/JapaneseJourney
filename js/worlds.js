@@ -38,7 +38,10 @@ const Worlds=[
     errorTitle:"雪灯辨误",errorKind:"变形与释义",pairClass:"verbPairs"},
   {id:12,name:"た形与简体",region:"冲绳海岸",stamp:"沖縄",theme:"okinawa",tint:"#c9f5ed",stars:36,
     course:()=>Okinawa,book:"句型手册",openBook:p=>grammarBook(p),
-    errorTitle:"海岛辨误",errorKind:"时态与释义",pairClass:"verbPairs"}
+    errorTitle:"海岛辨误",errorKind:"时态与释义",pairClass:"verbPairs"},
+  {id:13,name:"列举与转述",region:"宫岛夕照",stamp:"宮島",theme:"miyajima",tint:"#ffdec6",stars:36,
+    course:()=>Miyajima,book:"句型手册",openBook:p=>grammarBook(p),
+    errorTitle:"暮色辨误",errorKind:"表达与释义",pairClass:"verbPairs"}
 ];
 Worlds.forEach((entry,index)=>{
   if(entry.id!==index+1)throw Error("章节编号不连续");
