@@ -35,7 +35,10 @@ const Worlds=[
     errorTitle:"晴空辨误",errorKind:"表达与释义",pairClass:"verbPairs"},
   {id:11,name:"ない形与基本形",region:"小樽运河",stamp:"小樽",theme:"otaru",tint:"#dce9ff",stars:36,
     course:()=>Otaru,book:"句型手册",openBook:p=>grammarBook(p),
-    errorTitle:"雪灯辨误",errorKind:"变形与释义",pairClass:"verbPairs"}
+    errorTitle:"雪灯辨误",errorKind:"变形与释义",pairClass:"verbPairs"},
+  {id:12,name:"た形与简体",region:"冲绳海岸",stamp:"沖縄",theme:"okinawa",tint:"#c9f5ed",stars:36,
+    course:()=>Okinawa,book:"句型手册",openBook:p=>grammarBook(p),
+    errorTitle:"海岛辨误",errorKind:"时态与释义",pairClass:"verbPairs"}
 ];
 Worlds.forEach((entry,index)=>{
   if(entry.id!==index+1)throw Error("章节编号不连续");

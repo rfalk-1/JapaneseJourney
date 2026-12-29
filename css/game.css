@@ -279,7 +279,7 @@ dialog.worlds{width:min(924px,95vw);padding:22px 26px 26px}
 }
 dialog.worlds:has(.destination:only-child){width:min(430px,95vw)}
 .worlds .destination:only-child .chapterArt{height:clamp(94px,26dvh,196px)}
-.destination{--inset:13px;display:block;min-width:0;text-align:left;background:white;overflow:hidden;border:2px solid #e9e3d3;box-shadow:0 3px #e9e3d3;border-radius:18px;line-height:1.25}
+.destination{container-type:inline-size;--inset:13px;display:block;min-width:0;text-align:left;background:white;overflow:hidden;border:2px solid #e9e3d3;box-shadow:0 3px #e9e3d3;border-radius:18px;line-height:1.25}
 .chapterArt{height:clamp(78px,15dvh,121px);gap:7px;align-items:end;padding:9px var(--inset);color:#fff;font-size:13px;line-height:22px;text-shadow:0 1px 3px #14244699;background:linear-gradient(transparent 35%,#0a1e40c4),var(--map) center 39%/cover}
 .chapterArt b{padding:0 6px;border-radius:7px;background:#fffdf3;color:#233a53;text-shadow:none;letter-spacing:.04em;font-variant-numeric:tabular-nums}
 .destination strong{justify-content:space-between;margin:10px var(--inset) 6px;font-size:20px;line-height:1.35}
@@ -295,6 +295,11 @@ dialog.worlds:has(.destination:nth-child(3):last-child){width:min(786px,95vw)}
 }
 @media(min-width:661px) and (max-width:880px){
  .worlds .chapters:has(.destination:nth-child(3):last-child) strong{font-size:16px}
+}
+@container (max-width:216px){
+ .destination.w10 strong{font-size:clamp(12px,10.6cqw,20px);letter-spacing:-.03em;white-space:nowrap}
+ .destination.w10.here strong{font-size:clamp(12px,9.8cqw,19px);letter-spacing:-.05em}
+ .destination.w10.here em{font-size:clamp(10px,8cqw,12px);padding-inline:clamp(2px,7cqw - 8px,7px)}
 }
 .destination strong .icon{font-size:14px;color:#8090a1}
 .destination em{font-size:12px;font-style:normal;color:white;background:#d94134;padding:3px 7px;border-radius:9px}
