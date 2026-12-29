@@ -1,7 +1,7 @@
 "use strict";
 
 const Tower = (() => {
-  const lives=5, duration=5000;
+  const lives=5, duration=Kana.fixedQuestionSeconds*1000;
   const {shuffle}=Kana;
   const count=5+lives-1; // Five floors plus up to four replacement questions.
   // Each question contains one incorrect reading. Grow the comparison set
@@ -178,7 +178,7 @@ const Tower = (() => {
   function intro(){
     refresh();
     show("towerIntro",banner("挑战模式")+hearts(lives)+`
-      <p>每层一题，限时 5 秒，答对升层<br>答错或超时扣一颗心，本层换题</p>
+      <p>每层一题，限时 ${Kana.fixedQuestionSeconds} 秒，答对升层<br>答错或超时扣一颗心，本层换题</p>
       ${pitchPool().length>=2?'<small class="pitchNote">整章出题 · 第 4 层起每 5 层一道音调填空</small>':""}
       <div class="towerPrizes"><span>首通 ${money(Kana.floorPrize(1))}</span><span>每 5 层翻倍 ${money(Kana.floorPrize(5))}</span></div>
       ${button("climb","从第 1 层开始"+icon("right"),"primary","data-focus")}`);
@@ -193,7 +193,7 @@ const Tower = (() => {
     run={tower:true,region:world,floor:1,hp:lives,gain:0,missed:[],index:0,tier:0,pitchPool:pool};
     show("play",`<div class="towerTitle" id="heading"></div>
       <div class="towerStats"><span id="faults"></span><b id="towerGain"></b><span id="time">${icon("clock")}<b id="elapsed"></b></span></div>
-      <div class="timeBar" role="meter" aria-label="本题剩余秒数" aria-valuemin="0" aria-valuemax="5"><div></div></div>
+      <div class="timeBar" role="meter" aria-label="本题剩余秒数" aria-valuemin="0" aria-valuemax="${Kana.fixedQuestionSeconds}"><div></div></div>
       <div id="question"></div>`,"towerPlay challenge advancedPlay");
     next();
     run.timer=setInterval(clock,40);
@@ -244,7 +244,7 @@ const Tower = (() => {
     const left=Math.max(0,duration-(performance.now()-run.start));
     const meter=$(".timeBar");
     $("#elapsed").textContent=seconds(left);
-    $("#time").classList.toggle("late",left<=1500);
+    $("#time").classList.toggle("late",left<=duration*.3);
     meter.setAttribute("aria-valuenow",Math.ceil(left/100)/10);
     meter.firstElementChild.style.transform="scaleX("+left/duration+")";
     if(!left) resolve(false,true);

@@ -1,7 +1,7 @@
 "use strict";
 
 const Review=(()=>{
-  const duration=5000;
+  const duration=Kana.fixedQuestionSeconds*1000;
   const levels=["",...JLPT.levels];
   let level="",preview=[];
   const done=()=>save.review.last && save.review.last>=day();
@@ -25,7 +25,7 @@ const Review=(()=>{
     const seen=level?Object.keys(save.review.words).filter(k=>k.startsWith(level+":")&&save.review.words[k].step).length:0;
     show("reviewIntro",`<h2 id="heading">背单词</h2>
       <div class="bankTabs">${levels.map((l,i)=>button("deck",l||"章节",l===level?"active":"",`data-id="${i}" aria-pressed="${l===level}"`)).join("")}</div>
-      <div class="reviewGoal"><b>${n}</b> 词 · 每题 5 秒
+      <div class="reviewGoal"><b>${n}</b> 词 · 每题 ${Kana.fixedQuestionSeconds} 秒
         <small>${level?`${level} 已答对 ${seen} / ${total}`:`章节已学 ${total} 词`}</small></div>
       <p>错题和超时会显示答案，稍后重练。</p>
       <div class="sum">${done()?"今日已领取奖励":"每日首轮 "+money(rewards.review)+" Coin · 词库共享"}</div>
@@ -109,7 +109,7 @@ const Review=(()=>{
         <div><div class="counts"><strong id="counter"></strong><span id="faults"></span></div>
           <div class="bar"><div></div></div></div>
         <div><span id="time">${icon("clock")}<span id="elapsed"></span></span>
-          <div class="timeBar" role="meter" aria-label="本题剩余秒数" aria-valuemin="0" aria-valuemax="5"><div></div></div></div>
+          <div class="timeBar" role="meter" aria-label="本题剩余秒数" aria-valuemin="0" aria-valuemax="${Kana.fixedQuestionSeconds}"><div></div></div></div>
       </div><div id="question"></div>`,"advancedPlay reviewPlay");
     question();
     run.timer=setInterval(clock,40);
@@ -121,7 +121,7 @@ const Review=(()=>{
   }
   function meter(left){
     $("#elapsed").textContent=seconds(left);
-    $("#time").classList.toggle("late",left<=1500);
+    $("#time").classList.toggle("late",left<=duration*.3);
     $(".timeBar").setAttribute("aria-valuenow",Math.ceil(left/100)/10);
     $(".timeBar div").style.transform="scaleX("+left/duration+")";
   }

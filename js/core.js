@@ -14,13 +14,14 @@ const Kana=(()=>{
   const rewards = {star:30, repeat:5, daily:20, review:50};
   const lives=5;
   // The preview and the clock both use this table, in seconds per question.
+  const fixedQuestionSeconds=6; // Challenge mode and word review.
   const timeLimits={
-    kana:["假名辨认",4,4],
-    word:["单词读音、释义",5,4],
-    listen:["听力辨认",6,5],
-    build:["假名拼装",8,6],
-    verb:["动词分类、变形",6,5],
-    sentence:["句子翻译、语法填空",8,6]
+    kana:["假名辨认",5,5],
+    word:["单词读音、释义",6,5],
+    listen:["听力辨认",7,6],
+    build:["假名拼装",9,7],
+    verb:["动词分类、变形",7,6],
+    sentence:["句子翻译、语法填空",9,7]
   };
   function questionType(q){
     if(q.sound)return "listen";
@@ -198,7 +199,7 @@ const Kana=(()=>{
     return saves.validate(s,{courses,unlocked,rewards,learned,intervals,towerTotal,goods,outfits,owns,validId:jlpt.validId,lives,n5,examScore,placementStars});
   }
   return {n5,examScore,examBands,gradeExam,placement,rows, stages, scripts, questions, rewards, fresh, total, day, checkin, finish, validate, fastest,
-    unlocked,worldRecords,starsIn,outfits,souvenirs,goods,owns,available,buy,equip,reviewKey,reviewPool,lives,timeLimits,timeLimit,
+    unlocked,worldRecords,starsIn,outfits,souvenirs,goods,owns,available,buy,equip,reviewKey,reviewPool,lives,fixedQuestionSeconds,timeLimits,timeLimit,
     climb,floorPrize,alternatives,shuffle,courses,learned,reviewDeck,missReview,completeReview};
 })();
 if (typeof module !== "undefined") module.exports = Kana;
