@@ -16,8 +16,8 @@ const Kana=(()=>{
   // The preview and the clock both use this table, in seconds per question.
   const fixedQuestionSeconds=6; // Challenge mode and word review.
   const timeLimits={
-    kana:["假名辨认",5,5],
-    word:["单词读音、释义",6,5],
+    kana:["假名辨认",6,6],
+    word:["单词读音、释义",6,6],
     listen:["听力辨认",7,6],
     build:["假名拼装",9,7],
     verb:["动词分类、变形",7,6],
