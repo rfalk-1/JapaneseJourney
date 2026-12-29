@@ -1,10 +1,11 @@
 "use strict";
 
 const Saves=(()=>{
-  const version=14;
+  const version=15;
+  const emptyExam=()=>({attempts:0,best:0,history:[],claimed:false});
   const emptyReview=()=>({last:null,days:0,words:{}});
   function fresh(count){
-    return {game:"KanaTrip",version,coins:0,lastDay:null,days:0,world:0,review:emptyReview(),
+    return {game:"KanaTrip",version,coins:0,lastDay:null,days:0,world:0,review:emptyReview(),n5:emptyExam(),
       worlds:Array.from({length:count},()=>({records:[],floor:0})),owned:[],outfit:"scarf"};
   }
   function readProgress(s,count){
@@ -31,20 +32,41 @@ const Saves=(()=>{
         (s.days ? !dateOK(s.lastDay) : s.lastDay !== null))throw Error("存档格式不兼容");
     const saved=readProgress(s,courses.length);
     if(!Array.isArray(saved[0]?.records) || saved[0].records.length>stages.length)throw Error("关卡记录无效");
+    const exam=emptyExam(),rules=context.n5;
+    if(s.version>=15){
+      const log=s.n5;
+      if(!log||!valid(log.attempts)||!valid(log.best)||log.best>rules.count*rules.points||
+        log.best%rules.points||typeof log.claimed!=="boolean"||!Array.isArray(log.history)||
+        log.history.length!==Math.min(log.attempts,rules.historyLimit))throw Error("测试记录无效");
+      exam.history=log.history.map(item=>{
+        if(!dateOK(item?.date)||!Array.isArray(item.parts)||item.parts.length!==3||
+           !item.parts.every(n=>valid(n)&&n<=10))throw Error("测试分数无效");
+        return {date:item.date,parts:item.parts.slice()};
+      });
+      const best=Math.max(0,...exam.history.map(r=>context.examScore(r.parts)));
+      if(log.best<best||(log.attempts<=rules.historyLimit&&log.best!==best))throw Error("测试最高分无效");
+      if(log.claimed&&(log.best<rules.target||courses.slice(0,rules.last+1).some((course,w)=>
+        saved[w]?.records?.length!==course.length)))throw Error("测试跳关记录无效");
+      Object.assign(exam,{attempts:log.attempts,best:log.best,claimed:log.claimed});
+    }
+    // Placement awards stars but never fabricates a time or error count.
+    const grant=(w,i)=>exam.claimed&&w<=rules.last?context.placementStars(courses[w][i]):0;
     let coins = s.days * rewards.daily;
     // Preserve the exact number of paid stars, even for old untimed perfect clears.
     // Older versions did not store error counts. Never infer one from a time.
-    function migrate(record,r){
+    function migrate(record,r,w,i){
       const count=r.stars.filter(Boolean).length;
       if(s.version<14){
         record.legacyStars=count;
         record.stars=[true,count>=2,count===3];
       }else{
-        const prior=r.legacyStars??0, errors=r.bestErrors;
+        const prior=r.legacyStars??0, errors=r.bestErrors,placed=grant(w,i);
         if(!valid(prior) || prior>3 ||
-            (errors===undefined?!prior:(!valid(errors)||errors>=context.lives)) ||
+            (errors===undefined?!prior&&!placed:(!valid(errors)||errors>=context.lives)) ||
             (r.stars[2]&&!r.stars[1]) ||
-            count!==Math.max(prior,errors===undefined?0:errors===0?3:errors<=2?2:1))
+            (r.best===null&&!prior&&(!placed||errors!==undefined||r.clears!==1)) ||
+            (errors===undefined&&!prior&&r.best!==null) ||
+            count!==Math.max(placed,prior,errors===undefined?0:errors===0?3:errors<=2?2:1))
           throw Error("关卡星数无效");
         if(prior)record.legacyStars=prior;
         if(errors!==undefined)record.bestErrors=errors;
@@ -73,7 +95,7 @@ const Saves=(()=>{
           (best !== null && !valid(best)) ||
           (s.version===1 && !valid(r.best)) ||
           (s.version===2 && !valid(r.best) && !(level.boss && r.best===null)) ||
-          (best === null && previousBest === undefined && bestBeforeExtension === undefined && !(level.boss && valid(legacyBest))) ||
+          (best === null && !grant(0,i) && previousBest === undefined && bestBeforeExtension === undefined && !(level.boss && valid(legacyBest))) ||
           (s.version<14 && r.stars[1] !== ((best !== null && best <= level.limit*1000) ||
             bestBeforeExtension <= 60000 ||
             previousBest <= level.previousLimit*1000 || legacyBest <= level.oldLimit*1000)))
@@ -83,7 +105,7 @@ const Saves=(()=>{
       if (bestBeforeExtension !== undefined) record.bestBeforeExtension = bestBeforeExtension;
       if (previousBest !== undefined) record.previousBest = previousBest;
       if (legacyBest !== undefined) record.legacyBest = legacyBest;
-      return migrate(record,r);
+      return migrate(record,r,0,i);
     });
     const world = s.version>=4 ? s.world : 0;
     const worldCount=saved.length;
@@ -95,10 +117,10 @@ const Saves=(()=>{
           ((world===w || list.length) && !unlocked(progress,w))) throw Error("章节进度无效");
       return list.map((r,i)=>{
         if (!r || !Array.isArray(r.stars) || r.stars.length!==3 || !r.stars[0] ||
-            !r.stars.every(v=>typeof v==="boolean") || !valid(r.best) || !valid(r.clears) || !r.clears ||
+            !r.stars.every(v=>typeof v==="boolean") || (!valid(r.best)&&!(grant(w,i)&&r.best===null)) || !valid(r.clears) || !r.clears ||
             (s.version<14 && r.stars[1] !== (r.best<=courses[w][i].limit*1000))) throw Error("关卡记录无效");
         coins += r.stars.filter(Boolean).length * rewards.star + (r.clears-1)*rewards.repeat;
-        return migrate({stars:r.stars.slice(),best:r.best,clears:r.clears},r);
+        return migrate({stars:r.stars.slice(),best:r.best,clears:r.clears},r,w,i);
       });
     }
     for(let w=1;w<worldCount;w++){
@@ -135,7 +157,7 @@ const Saves=(()=>{
       coins-=item.price;
     }
     if (coins !== s.coins) throw Error("Coin 与收支记录不符");
-    return {...progress,coins,days:s.days,lastDay:s.lastDay,review,world,owned:owned.slice(),outfit};
+    return {...progress,n5:exam,coins,days:s.days,lastDay:s.lastDay,review,world,owned:owned.slice(),outfit};
   }
   return {validate,fresh};
 })();

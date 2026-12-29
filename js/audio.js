@@ -52,7 +52,7 @@ const Voice=(()=>{
     if(!task)return proceed();
     const anchor=panel.querySelector(".closeBtn");
     if(!anchor){task.catch(()=>{});return}
-    const action=panel.querySelector("[data-act=play],[data-act=climb],[data-act=reviewStart]");
+    const action=panel.querySelector("[data-act=play],[data-act=climb],[data-act=reviewStart],[data-act=examStart]");
     const previous=action?.innerHTML;
     panel.setAttribute("aria-busy","true");
     if(action){action.disabled=true;action.textContent="正在加载录音…"}

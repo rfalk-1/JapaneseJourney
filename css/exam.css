@@ -1,0 +1,99 @@
+dialog.n5{width:min(484px,94vw);padding:28px;line-height:1.45}
+.n5 .kicker{margin-bottom:5px}
+.n5 h2 small{font-size:17px;color:var(--quiet)}
+.n5 p{margin:12px 0}
+.n5Hero,.n5Stats,.n5Top,.n5Top span,.n5Line,.n5Browse{display:flex;align-items:center}
+.n5Hero{text-align:left;gap:15px;margin:8px 0 22px}
+.n5Hero>b{background:#137665;color:#fffbea;border-radius:20px;box-shadow:0 4px #0c564d;display:grid;place-items:center;width:70px;height:70px;font-size:31px}
+.n5Hero span,.n5Bands small,.n5Browse small{font-size:14px;color:var(--quiet)}
+.n5Stats{padding:15px 0;border-radius:16px;background:#f4efdf;justify-content:space-evenly;color:#55697c;font-size:13px}
+.n5Stats div{flex:1}
+.n5Stats div+div{border-left:1px solid #dad8ca}
+.n5Stats b{display:block;color:var(--ink);font-size:22px;margin-top:3px}
+.n5Stats div:first-child b,.n5 .pass{color:#137565}
+.n5Link,.n5Scale summary{color:#19669a;font-weight:650;font-size:14px;cursor:pointer}
+.n5Link{padding:10px 0;gap:4px;white-space:nowrap}
+.n5Scale{margin:10px 0}
+.n5Scale p{font-size:13px;text-align:left}
+.n5 .n5Note{font-size:13px;background:#e4f4ed;border-radius:14px;padding:10px 4px;color:#176452}
+.n5 .n5Skip{background:#fff0c4;box-shadow:0 4px #ebcf8f;color:#955112;margin:8px 0 13px}
+.n5Top{justify-content:space-between;margin-right:34px;padding-bottom:10px}
+.n5Top h2{font-size:19px;letter-spacing:0}
+.n5Top span{font-size:15px;gap:6px;font-variant-numeric:tabular-nums}
+.n5 progress{display:block;width:100%;height:7px;appearance:none;border:none;border-radius:9px;overflow:hidden;background:#eae6d8;accent-color:#159780}
+.n5 progress::-webkit-progress-bar{background:#eae6d8}
+.n5 progress::-webkit-progress-value{background:#159780}
+.n5 progress::-moz-progress-bar{background:#159780}
+.n5Line{justify-content:space-between;gap:6px;margin:16px 0;color:var(--quiet);font-size:14px}
+.n5Line b{color:#176452;white-space:nowrap}
+.n5Stem{font-size:21px;font-weight:700;line-height:1.65;margin:16px 0 22px;overflow-wrap:anywhere}
+.n5 u{text-decoration-color:#ea5545;text-decoration-thickness:2px;text-underline-offset:4px}
+.n5Passage{padding:14px;background:#f3efdf;border-radius:14px;text-align:left;line-height:1.75}
+.n5Options{display:grid;gap:9px;margin-bottom:18px}
+.n5Options button{width:100%;text-align:left;justify-content:flex-start;min-height:48px;background:white;border:2px solid #e8e4d6;border-radius:14px;box-shadow:0 2px #e8e4d6;padding:9px 12px;font-size:17px;line-height:1.45;overflow-wrap:anywhere}
+.n5Options button:hover{border-color:#7abfae}
+.n5Options button[aria-pressed=true]{background:#e0f5ec;color:#0c6555;border-color:#169881;box-shadow:0 2px #128171}
+.n5Options small{display:grid;place-items:center;flex:none;border-radius:9px;background:#f3f1e7;width:25px;height:25px;font-size:13px}
+.n5Options [aria-pressed=true] small,.n5Grid .filled{background:#18816f;color:white}
+.n5Audio{background:#e1f0ff;color:#22558b;border-radius:20px;padding:11px 19px}
+.n5Audio.playing{background:#22558b;color:white}
+.n5 .actions button:disabled,.n5Browse button:disabled{opacity:.45}
+.examSheet h3{font-size:15px;text-align:left;margin:16px 0 7px}
+.n5Grid{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
+.n5Grid button{padding:8px 0;border-radius:9px;background:#f0eddf;font-size:15px}
+.n5 .below{color:#b53c31}
+.n5Bands{padding:16px;background:white;border:1px solid #e6e1d0;border-radius:16px;margin:12px 0}
+.n5Bands div{font-size:14px;text-align:left;font-weight:650}
+.n5Bands b{float:right}
+.n5Bands progress{margin:7px 0 13px}
+.n5Bands strong,.n5Browse small{display:block;margin-top:6px}
+.n5Plot{padding:14px 8px 0;background:#fff;border:1px solid #e6e1d0;border-radius:16px;margin-top:16px}
+.n5Plot svg{display:block;width:100%;font-size:12px;fill:#637486}
+.n5Plot path{stroke:#e6e1d0;stroke-dasharray:4 3}
+.n5Plot polyline{stroke:#168973;stroke-width:2.5;fill:none}
+.n5Plot circle{stroke:white;stroke-width:1.5;fill:#168973}
+.n5Plot .selected{fill:var(--red)}
+.n5Browse{justify-content:space-between;margin-top:12px}
+.n5Browse button{background:#f3efdf;width:38px;height:38px;border-radius:50%}
+.n5Review{margin:8px 0;padding:12px 14px;background:white;text-align:left;border-radius:12px;border-left:4px solid #e67058;font-size:15px;overflow-wrap:anywhere}
+.n5Review.ok{border-color:#18816f}
+.n5Review summary{font-weight:700;cursor:pointer}
+.n5Review div,.n5Review button{margin-top:9px}
+.n5Review p{margin-bottom:0}
+@media(max-width:980px){
+ #tools button span{display:none}
+ #tools button:not(.balance){min-width:24px}
+}
+@media(max-width:410px){
+ .top{padding-inline:2.5vw}
+ #tools{gap:1vw}
+ .brand{letter-spacing:0;white-space:nowrap}
+ .brand svg{width:1.6em}
+}
+@media(max-width:450px){
+ #tools .balance .bag{display:none}
+ #tools .balance{padding-inline:4px}
+}
+@media(max-width:370px){
+ .brand svg{display:none}
+}
+@media(max-width:500px),(max-height:690px){
+ dialog.n5{padding:21px 15px}
+ .n5Top h2{font-size:16px}
+ .n5 .closeBtn{right:9px;top:14px}
+ .n5 .actions{gap:9px}
+ .n5 .actions .primary,.n5 .actions .secondary{font-size:15px;padding:11px 3px}
+ .n5Hero{gap:12px;margin:5px 0 16px}
+ .n5Hero>b{font-size:24px;width:55px;height:55px;border-radius:14px}
+ .n5Hero span,.n5Line,.n5Bands small{font-size:12px}
+ .n5Stats b{font-size:19px}
+ .n5Stem{font-size:18px;margin:12px 0}
+ .n5Passage{padding:10px;font-size:15px}
+ .n5Options{gap:8px;margin-bottom:12px}
+ .n5Options button{min-height:42px;font-size:15px;padding:7px}
+ .n5 h2{font-size:21px}
+ .n5 .n5Top h2{font-size:16px}
+ .n5Bands{padding:12px 9px}
+ .n5Grid button{padding:6px 0}
+ .examSheet h3{margin:10px 0 5px}
+}

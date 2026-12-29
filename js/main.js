@@ -6,6 +6,7 @@ const panel = $("#panel");
 const key = "kana.trip.v1";
 const perPage = 6;
 const icons = {
+  exam:'<path d="M6 4H4v18h16V4h-2M9 2h6v5H9zM8 13l3 3 5-6"/>',
   bag:'<path d="M4 8h16l1 13H3ZM8 10V7a4 4 0 0 1 8 0v3"/>',
   worlds:'<path d="M3 4h18v16H3zM7 8h1m3 0h6M7 12h1m3 0h6M7 16h1m3 0h6"/>',
   speaker:'<path d="M3 9h4l5-4v14l-5-4H3Z" fill="currentColor"/><path d="M16 8q4 4 0 8M19 5q7 7 0 14"/>',
@@ -119,6 +120,7 @@ function toolbar() {
     `title="旅行商店" aria-label="旅行商店，余额 ${save.coins} Coin"`)+"<i></i>" +
     button("worlds",icon("worlds")+"<span>章节</span>","","aria-label='切换章节'")+
     button("book",icon("book")+"<span>"+bookName+"</span>","",`aria-label="${bookName}"`)+
+    button("exam",icon("exam")+"<span>测试</span>","","aria-label='N5 模拟测试' title='N5 模拟测试'")+
     button("daily",icon("calendar")+"<span>"+dailyName+"</span>",checked() && (!Kana.worldRecords(save,2).length || Review.done())?"":"dot",`aria-label="${dailyName}"`)+
     button("save",icon("save")+"<span>存档</span>",memoryOnly?"dot":"","aria-label='存档'");
 }
@@ -244,7 +246,7 @@ function preview(i) {
     `<div class="stageRules">${Tower.hearts(Kana.lives)}${button("limits",icon("clock")+"查看时限表"+icon("right"))}</div>
     <div class="goals">${conditions(s).map((text,j)=>`<div>${icon("star")}${text}
     ${record?.stars[j]?'<small>已获得</small>':money(rewards.star)}</div>`).join("")}</div>
-    ${record?`<p>${record.bestErrors!=null?"最少错误 "+record.bestErrors+" 次":"旧版成绩已保留"}　·　再次通关 +${rewards.repeat} Coin</p>`:""}
+    ${record?`<p>${record.bestErrors!=null?"最少错误 "+record.bestErrors+" 次":record.best===null&&!record.legacyStars?"N5 测试跳关":"旧版成绩已保留"}　·　再次通关 +${rewards.repeat} Coin</p>`:""}
     ${s.vocab && !s.review && s.pool[0].group?'<p class="verbTip">本章只记词典形和词义。第三章先学基本句型，第四章再学动词分类和变形。</p>':""}
     <div class="actions">${s.review?"":button("study",icon("book")+"先学习","secondary",'data-id="0"')}
     ${button("play","开始挑战"+icon("right"),"primary","data-focus")}</div>`);
@@ -498,6 +500,7 @@ function stats(s) {
   const gifts=Kana.souvenirs.filter(g=>Kana.owns(s,g.id)).length;
   return `<div class="summary"><span>${icon("flag")}${Kana.courses.reduce((sum,_,i)=>sum+Kana.worldRecords(s,i).length,0)} 关</span><span>${icon("star")}${total(s)} 星</span><span>${icon("coin")}${s.coins}</span></div>
     <p>装扮 ${s.owned.length-gifts+1} / ${Kana.outfits.length}　·　纪念品 ${gifts} / ${Kana.souvenirs.length}</p>
+    ${s.n5.attempts?`<p>N5 测试 ${s.n5.attempts} 次　·　最高 ${s.n5.best} 分${s.n5.claimed?"　·　已跳关":""}</p>`:""}
     ${s.worlds.some(v=>v.floor)?`<details class="floorScores"><summary>挑战最高层</summary>
       <ul>${s.worlds.map(({floor},w)=>floor?`<li>${names[w]} <b>${floor} 层</b></li>`:"").join("")}</ul></details>`:""}`;
 }
@@ -538,6 +541,10 @@ function replace() {
   toast(memoryOnly?"已导入，但无法自动保存":"存档导入成功");
 }
 function exit() {
+  if(run?.exam&&!run.done)return Exam.exit();
+  if(["examHistory","examReview","examSkip"].includes(panelKind)){
+    return run?.done?Exam.actions.examResult():Exam.actions.exam();
+  }
   if (panelKind==="play") {
     if ($(".exitBox")) { $(".exitBox").remove(); return; }
     const note=run.review?(run.waiting?"":"计时仍在继续。")+"错词会保留，下次重新开始。":
@@ -559,7 +566,7 @@ const actions = {
   guide,backToCard,grammarBook,grammarCard:(pos,el)=>grammarCard(Number(el.dataset.unit),pos,el.dataset.manual==="1"),
   dictionary,wordCard:(pos,el)=>vocabulary(Number(el.dataset.unit),pos,el.dataset.manual==="1"),
   tower:Tower.intro,climb:Tower.begin,
-  ...Shop.actions,
+  ...Shop.actions,...Exam.actions,
   worlds,chapterGroup,switch:travel,advancedBook,basicBook:()=>book(0),tile,submit,undo,
   study, backToLevel:()=>preview(selected), listen:(_,el)=>listen(el),
   level:preview, prev:()=>changePage(page-1), next:()=>changePage(page+1), page:changePage,
@@ -589,6 +596,10 @@ panel.addEventListener("click",event=>{
 });
 document.addEventListener("keydown",event=>{
   if (event.repeat || event.ctrlKey || event.altKey || event.metaKey) return;
+  if(run?.exam){
+    if(!run.done&&panelKind==="examQuestion"&&/^[1-4]$/.test(event.key))Exam.actions.examPick(Number(event.key)-1);
+    return;
+  }
   if (run && !run.busy && !$(".exitBox")) {
     if(run.items[run.index]?.pitchQuiz){
       if(/^[0-9]$/.test(event.key)){event.preventDefault();Tower.key(Number(event.key))}

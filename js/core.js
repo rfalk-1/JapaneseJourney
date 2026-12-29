@@ -150,10 +150,54 @@ const Kana=(()=>{
     save.coins += gain;
     return {achieved, earned, repeat, gain};
   }
-  function validate(s){
-    return saves.validate(s,{courses,unlocked,rewards,learned,intervals,towerTotal,goods,outfits,owns,validId:jlpt.validId,lives});
+  // N5 covers the initial course only, even after further chapters are added.
+  const n5={last:12,target:162,minutes:20,count:30,points:6,historyLimit:100};
+  const examScore=parts=>parts.reduce((sum,n)=>sum+n,0)*n5.points;
+  function examBands(parts){
+    const language=(parts[0]+parts[1])*n5.points,listening=parts[2]*n5.points;
+    return {language,listening,passed:language>=38&&listening>=19&&language+listening>=80};
   }
-  return {rows, stages, scripts, questions, rewards, fresh, total, day, checkin, finish, validate, fastest,
+  function gradeExam(save,items,picks){
+    if(items.length!==n5.count||picks.length!==items.length)throw Error("试卷不完整");
+    const parts=[0,0,0];
+    items.forEach((q,i)=>{if(picks[i]===q.answer)parts[Math.floor(i/10)]++});
+    const result={date:day(),parts};
+    const log=save.n5;
+    log.attempts++;
+    log.history.push(result);
+    if(log.history.length>n5.historyLimit)log.history.shift();
+    log.best=Math.max(log.best,examScore(parts));
+    return result;
+  }
+  function placementStars(stage){return stage.boss?1:3}
+  function placement(save,apply=false){
+    let stars=0,levels=0;
+    const eligible=save.n5.best>=n5.target&&!save.n5.claimed;
+    if(apply&&!eligible)return null;
+    for(let w=0;w<=n5.last;w++){
+      const list=worldRecords(save,w);
+      courses[w].forEach((stage,i)=>{
+        const target=placementStars(stage);
+        const record=list[i]??{stars:[false,false,false],best:null,clears:1};
+        if(!list[i])levels++;
+        for(let j=0;j<target;j++){
+          if(!record.stars[j])stars++;
+          if(apply)record.stars[j]=true;
+        }
+        if(apply)list[i]=record;
+      });
+    }
+    const gain=stars*rewards.star;
+    if(apply){
+      save.n5.claimed=true;
+      save.coins+=gain;
+    }
+    return {eligible,levels,stars,gain};
+  }
+  function validate(s){
+    return saves.validate(s,{courses,unlocked,rewards,learned,intervals,towerTotal,goods,outfits,owns,validId:jlpt.validId,lives,n5,examScore,placementStars});
+  }
+  return {n5,examScore,examBands,gradeExam,placement,rows, stages, scripts, questions, rewards, fresh, total, day, checkin, finish, validate, fastest,
     unlocked,worldRecords,starsIn,outfits,souvenirs,goods,owns,available,buy,equip,reviewKey,reviewPool,lives,timeLimits,timeLimit,
     climb,floorPrize,alternatives,shuffle,courses,learned,reviewDeck,missReview,completeReview};
 })();
