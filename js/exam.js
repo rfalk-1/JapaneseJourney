@@ -166,7 +166,7 @@ const Exam=(()=>{
     if(preview.stars!==expected)return skip();
     const {gain,stars}=Kana.placement(save,true);
     closePanel();
-    if(world<=rules.last)setWorld(rules.last);
+    if(world<=rules.last)setWorld(Kana.unlocked(save,rules.last+1)?rules.last+1:rules.last);
     persist();
     toast(memoryOnly?"跳关完成，自动保存失败，请导出存档":"已补发 "+stars+" 星 · +"+gain+" Coin");
   }

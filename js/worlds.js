@@ -41,7 +41,10 @@ const Worlds=[
     errorTitle:"海岛辨误",errorKind:"时态与释义",pairClass:"verbPairs"},
   {id:13,name:"列举与转述",region:"宫岛夕照",stamp:"宮島",theme:"miyajima",tint:"#ffdec6",stars:36,
     course:()=>Miyajima,book:"句型手册",openBook:p=>grammarBook(p),
-    errorTitle:"暮色辨误",errorKind:"表达与释义",pairClass:"verbPairs"}
+    errorTitle:"暮色辨误",errorKind:"表达与释义",pairClass:"verbPairs"},
+  {id:14,name:"修饰与推测",region:"镰仓海岸",stamp:"鎌倉",theme:"kamakura",tint:"#cce8f9",stars:36,
+    course:()=>Kamakura,book:"句型手册",openBook:p=>grammarBook(p),
+    errorTitle:"沿线辨误",errorKind:"短语与释义",pairClass:"verbPairs"}
 ];
 Worlds.forEach((entry,index)=>{
   if(entry.id!==index+1)throw Error("章节编号不连续");
