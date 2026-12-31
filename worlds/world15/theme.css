@@ -1,0 +1,16 @@
+.w14 .journalHead:before{background-image:linear-gradient(#17587633,#183969c0),var(--map)}
+.kanazawa .world{left:25%;top:6%;gap:clamp(6px,1.1vh,13px)}
+.kanazawa h1{font-size:3.2em;color:#67283b;text-shadow:0 2px 0 #fffde2,0 0 13px #ffffff}
+.kanazawa h1 span{background:#fff9da;text-shadow:none}
+.kanazawa .locked .disc{background:linear-gradient(#c78c75,#873e48)}
+.kanazawa .boss.locked .disc{background:linear-gradient(#59c3af,#17645f)}
+.kanazawa #petals i{background:#ff9e38;width:11px;height:9px;opacity:.78;border-radius:50% 55% 0 55%}
+.kanazawa #towerGate{color:#702739;background:#fff8de;box-shadow:0 4px #c59060,0 7px 16px #103a5642}
+.kanazawa #towerGate:hover{background:white}
+.kanazawa #towerGate small{color:#8c4334}
+.kanazawa .node .stars .icon{filter:drop-shadow(0 1px 2px #25416c)}
+.kanazawa .levelCode.long{font-size:.65em;letter-spacing:-.04em}
+@media(max-aspect-ratio:4/5),(max-width:660px){
+  .kanazawa .world{left:31%;top:5.2%}
+  .kanazawa h1{font-size:clamp(22px,6.7vw,38px)}
+}
