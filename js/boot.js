@@ -1,7 +1,7 @@
 "use strict";
 
 // Ordered classic scripts work on GitHub Pages and when index.html is opened directly.
-const journeyVersion="0.23.0";
+const journeyVersion="0.24.0";
 const catalog=typeof Worlds==="undefined"?require("./worlds.js"):Worlds;
 const scriptsToLoad=[
   "data/vocabulary.js","worlds/world01/lessons.js",
